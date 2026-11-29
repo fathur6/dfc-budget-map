@@ -294,7 +294,9 @@ function CommitmentMap({ data, months, month, current, today, summaries, chooseM
     value, summaries[index].movedIn.filter(entry => entry.dueMonth < value || entry.partial),
   ]))
   const rows = data.commitments.filter(item => visibleMonths.some(value =>
-    (singleMonth ? installment(data, item, value, today) : active(item, value) || data.payments[paymentKey(item.id, value)]?.oneOff)
+    (singleMonth ? installment(data, item, value, today)
+      : (active(item, value) && (!item.spendingTransferFrom || value < item.spendingTransferFrom))
+        || data.payments[paymentKey(item.id, value)]?.oneOff)
     || carriedByMonth.get(value).some(entry => entry.id === item.id)
   ))
   const { reordering, orderError, rowProps, handle, toggle } = useRowReorder(data, 'commitments', rows, save)
@@ -382,6 +384,7 @@ function CommitmentMap({ data, months, month, current, today, summaries, chooseM
                 {carryOutNote && <small>{carryOutNote}</small>}
                 {totalNote && <small className="payment-total">{totalNote}</small>}
               </button> : value >= '2000-01' && value <= '2100-12'
+                && (!item.spendingTransferFrom || value < item.spendingTransferFrom)
                 ? <button type="button" className="inactive-tile"
                   aria-label={t("Add payment for ") + item.name + ', ' + monthLabel(value, 'long')}
                   title={t("Add payment for this month")}

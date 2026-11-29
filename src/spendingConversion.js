@@ -1,21 +1,29 @@
-import { active, addMonths, commitmentCategories, dueDate, paymentKey, spendingReviewKey, validDate, validMonth } from './budget.js'
+import { active, addMonths, categoryMonth, commitmentCategories, dueDate, paymentKey, spendingReviewKey, validDate, validMonth } from './budget.js'
 
 export function spendingConversionPlan(data, item, today) {
   const entries = Object.entries(data.spending).flatMap(([key, value]) => {
     const [id, month] = key.split(':')
     return id === item.id ? [{ ...value, key, month }] : []
-  }).sort((a, b) => a.month.localeCompare(b.month))
+  })
   const linked = data.commitments.find(commitment => commitment.spendingSourceId === item.id)
   const reviewed = new Set(Object.entries(data.spendingConfirmations ?? {}).filter(([month, review]) =>
     active(item, month) && review === spendingReviewKey(data, month)).map(([month]) => month))
   const current = today.slice(0, 7)
+  if (item.spendingSchedule) {
+    const stored = new Set(entries.map(entry => entry.month))
+    for (let month = item.start; month <= current && active(item, month); month = addMonths(month, 1)) {
+      const entry = categoryMonth(data, item, month)
+      if (!stored.has(month) && entry.spent != null) entries.push({ ...entry, key: paymentKey(item.id, month), month })
+    }
+  }
+  entries.sort((a, b) => a.month.localeCompare(b.month))
   const end = item.end || '2100-12'
   const linkedFrom = linked?.spendingSourceFrom ?? linked?.start
   const latest = linkedFrom && linkedFrom <= end ? addMonths(linkedFrom, -1) : end
   const first = entries.find(entry => entry.month <= latest && entry.spent != null)?.month ?? item.start
   const currentAvailable = current >= item.start && current <= latest
   const amount = entries.findLast(entry => entry.month <= current && entry.spent > 0)?.spent
-    ?? entries.find(entry => entry.spent > 0)?.spent
+    ?? entries.find(entry => entry.spent > 0)?.spent ?? item.spendingSchedule?.amount
   return { entries, reviewed, current, first, latest, currentAvailable, available: item.start <= latest, amount, linked, linkedFrom }
 }
 
@@ -56,12 +64,16 @@ export function convertSpendingToCommitment(data, { itemId, start, amount, day, 
     ...(yearly && { frequency }) }
   const spending = { ...data.spending }
   const payments = { ...data.payments }
-  const keepSource = plan.entries.some(entry => entry.month < start && entry.spent != null)
+  const keepSource = (item.spendingSchedule && item.start < start)
+    || plan.entries.some(entry => entry.month < start && entry.spent != null)
   const moving = plan.entries.filter(entry => entry.month >= start && entry.month <= plan.latest)
   const historyMonths = new Set(moving.filter(entry => entry.spent != null
     && isSpendingHistory(plan, entry, today, dueDay, renewalMonth)).map(entry => entry.month))
   for (const month of plan.reviewed) {
     if (!plan.linked && !yearly && month >= start && month >= plan.current) historyMonths.add(month)
+  }
+  for (const entry of moving) {
+    if (item.spendingSchedule && entry.spent == null) historyMonths.add(entry.month)
   }
   const movedByMonth = new Map(moving.map(entry => [entry.month, entry]))
   for (const month of historyMonths) {

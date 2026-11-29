@@ -97,7 +97,7 @@ export function active(item, month) {
   return month >= item.start && (!item.end || month <= item.end)
 }
 
-function commitmentIsDue(item, month) {
+export function commitmentIsDue(item, month) {
   return active(item, month) && (!item.scheduleFrom || dueDate(month, item.day) >= item.scheduleFrom)
     && (item.frequency !== 'yearly' || month.slice(5) === item.start.slice(5))
 }
@@ -108,7 +108,8 @@ export function paymentKey(id, month) {
 
 export function installment(data, commitment, month, today) {
   const override = data.payments[paymentKey(commitment.id, month)]
-  if (!active(commitment, month) && !override?.oneOff) return null
+  if ((!active(commitment, month) || (commitment.spendingTransferFrom && month >= commitment.spendingTransferFrom))
+    && !override?.oneOff) return null
   // Explicit payment records can predate a change of billing frequency.
   if (!commitmentIsDue(commitment, month) && !override?.oneOff
     && !override?.status && !override?.partial && !override?.paymentMonth) return null
@@ -136,7 +137,9 @@ export function installment(data, commitment, month, today) {
 export function categoryMonth(data, category, month) {
   if (!active(category, month)) return null
   const entry = data.spending[paymentKey(category.id, month)]
-  return { spent: entry?.spent ?? null, transferred: entry?.transferred === true }
+  const schedule = category.spendingSchedule
+  const spent = entry ? entry.spent ?? null : schedule && commitmentIsDue(schedule, month) ? schedule.amount : null
+  return { spent, transferred: entry?.transferred === true }
 }
 
 export function spendingItemTrend(data, item, months) {

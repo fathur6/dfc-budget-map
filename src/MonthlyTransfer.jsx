@@ -153,7 +153,7 @@ export function MonthlyTransfer({ data, month, today, summary, save, open, compa
   }
 
   function toggleTransfer(row) {
-    const entry = { ...data.spending[row.key] }
+    const entry = { spent: row.amount, ...data.spending[row.key] }
     if (row.transferred) delete entry.transferred
     else entry.transferred = true
     return update(() => ({

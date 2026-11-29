@@ -4,6 +4,11 @@ import { validSavingsJars } from './savings.js'
 const validAmount = value => Number.isSafeInteger(value) && value >= 0 && value <= 999999999
 const record = value => value && typeof value === 'object' && !Array.isArray(value)
 const validId = id => typeof id === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(id)
+const validDay = value => Number.isInteger(value) && value >= 1 && value <= 31
+const validSchedule = item => record(item) && validMonth(item.start)
+  && validAmount(item.amount) && item.amount > 0 && validDay(item.day)
+  && (item.frequency === undefined || ['monthly', 'yearly'].includes(item.frequency))
+  && (item.scheduleFrom === undefined || validDate(item.scheduleFrom))
 const invalidBackup = () => new Error('This file is not a valid DFC Budget Map backup.')
 
 function validateItems(items, validValues) {
@@ -64,8 +69,11 @@ export function readBackup(text) {
       && (item.spendingSourceId === undefined || validId(item.spendingSourceId))
       && (item.spendingSourceFrom === undefined || (item.spendingSourceId && validMonth(item.spendingSourceFrom)))
       && (item.scheduleFrom === undefined || validDate(item.scheduleFrom))
+      && (item.spendingTransferFrom === undefined || validMonth(item.spendingTransferFrom))
       && (item.provisional === undefined || typeof item.provisional === 'boolean'))
-    || !validateItems(budget.categories, item => item.category === undefined || spendingCategories.includes(item.category))
+    || !validateItems(budget.categories, item => (item.category === undefined || spendingCategories.includes(item.category))
+      && (item.spendingSchedule === undefined || (validSchedule(item.spendingSchedule)
+        && validMonth(item.spendingSchedule.budgetFrom) && item.start >= item.spendingSchedule.budgetFrom)))
     || !validateEntries(budget.payments, budget.commitments, (item, month) =>
       (item.status === undefined || ['paid', 'missed', 'recorded'].includes(item.status))
       && (item.status !== 'recorded' || (item.oneOff === true && item.paymentMonth === undefined))
