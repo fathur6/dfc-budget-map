@@ -139,6 +139,20 @@ export function categoryMonth(data, category, month) {
   return { spent: entry?.spent ?? null, transferred: entry?.transferred === true }
 }
 
+export function spendingItemTrend(data, item, months) {
+  const amounts = months.map(month => categoryMonth(data, item, month)?.spent ?? null)
+  return months.map((month, index) => {
+    const amount = amounts[index]
+    const previous = amounts[index - 1]
+    if (amount == null || previous == null) return { month, amount, direction: 'neutral', change: null }
+    const difference = amount - previous
+    return {
+      month, amount, direction: difference > 0 ? 'up' : difference < 0 ? 'down' : 'neutral',
+      change: difference === 0 ? 0 : previous > 0 ? difference / previous : null,
+    }
+  })
+}
+
 export function spendingReviewKey(data, month) {
   return JSON.stringify(data.categories
     .filter(item => active(item, month))

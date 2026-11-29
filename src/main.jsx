@@ -432,8 +432,8 @@ function Spending({ data, months, month, current, summaries, chooseMonth, open, 
       })}>
       {categories.map((item, index) => <tr key={item.id} {...rowProps(item)}>
         <th scope="row"><div className="commitment-row-label">{handle(item, index)}
-          <button className="row-label" onClick={() => open({ type: 'category', item })}
-          aria-label={t("Edit item ") + item.name}>
+          <button className="row-label" onClick={() => open({ type: 'category', item, trendMonths: months })}
+          aria-label={t('View spending trend for {item}', { item: item.name })}>
           <span className="row-icon"><Wallet size={16} /></span>
           <span><strong>{item.name}</strong>{item.category && <small>{t(item.category)}</small>}</span>
         </button></div></th>

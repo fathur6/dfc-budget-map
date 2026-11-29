@@ -494,6 +494,30 @@ body {
 .breakdown-month[aria-pressed="true"] .breakdown-month-label { color: var(--green); }
 .breakdown-point { position: absolute; z-index: 2; left: 50%; transform: translate(-50%, -50%); width: 8px; height: 8px; border: 2px solid var(--blue); border-radius: 50%; background: var(--canvas); pointer-events: none; }
 .breakdown-trend-line { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--blue); overflow: visible; pointer-events: none; }
+.spending-item-modal { width: min(740px, calc(100% - 28px)); }
+.spending-item-modal .modal-head h2 { overflow-wrap: anywhere; }
+.spending-item-trend { margin: 16px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--canvas); }
+.spending-item-trend h3 { margin: 0; font-size: 15px; }
+.spending-item-trend figcaption p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+.breakdown-plot.item-trend-plot { min-width: 364px; height: 164px; margin: 20px 0 43px 92px; }
+.item-trend-month { position: relative; --trend-color: var(--muted); --bar-top: #bac7d4; --bar-bottom: #5f7387; }
+.item-trend-month.up { --trend-color: var(--red); --bar-top: #ff94a3; --bar-bottom: #a2445b; }
+.item-trend-month.down { --trend-color: var(--green); --bar-top: #59dbbf; --bar-bottom: #227d70; }
+.item-trend-bar { min-height: 2px; background: linear-gradient(180deg, var(--bar-top), var(--bar-bottom)); }
+.item-trend-change { position: absolute; z-index: 3; left: 50%; max-width: calc(100% - 3px);
+  transform: translateX(-50%); padding: 2px 4px; border-radius: 4px; background: var(--canvas);
+  color: var(--trend-color); font: 650 10px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-trend-month-label strong { white-space: normal; overflow-wrap: anywhere; }
+.spending-item-edit { margin: 0 16px 16px; border: 1px solid var(--line); border-radius: 9px; }
+.spending-item-edit summary { padding: 12px; font-size: 13px; font-weight: 650; cursor: pointer; }
+.spending-item-edit[open] > summary { border-bottom: 1px solid var(--line); }
+@media (max-width: 600px) {
+  .spending-item-trend, .spending-item-edit { margin-inline: 10px; }
+  .breakdown-plot.item-trend-plot { min-width: 288px; height: 145px; margin: 20px 0 58px; }
+  .item-trend-plot .breakdown-axis span { display: none; }
+  .item-trend-month-label { font-size: 9px; }
+  .item-trend-change { font-size: 9px; }
+}
 .breakdown-chart-legend { flex-wrap: wrap; gap: 8px 13px; font-size: 11px; color: var(--muted); }
 .breakdown-chart-legend .breakdown-line-key { width: 15px; height: 2px; background: var(--blue); }
 .breakdown-ring { position: relative; background: var(--ring-dark); display: grid; place-items: center; width: 148px; aspect-ratio: 1; border-radius: 50%; margin: 12px auto 0; }

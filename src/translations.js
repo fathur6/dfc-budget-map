@@ -1,5 +1,9 @@
 // English UI copy is the lookup key. Columns are Malay, Indonesian, and Thai.
 const messages = {
+  "View spending trend for {item}": ["Lihat trend perbelanjaan {item}","Lihat tren pengeluaran {item}","ดูแนวโน้มค่าใช้จ่ายของ {item}"],
+  "Six-month spending trend": ["Trend perbelanjaan enam bulan","Tren pengeluaran enam bulan","แนวโน้มค่าใช้จ่ายหกเดือน"],
+  "Change compared with the previous month.": ["Perubahan berbanding bulan sebelumnya.","Perubahan dibandingkan dengan bulan sebelumnya.","การเปลี่ยนแปลงเทียบกับเดือนก่อน"],
+  "From 0": ["Dari 0","Dari 0","จาก 0"],
   "Currency": ["Mata wang", "Mata uang", "สกุลเงิน"],
   "Time zone": ["Zon waktu", "Zona waktu", "เขตเวลา"],
   "Changing currency relabels amounts and keeps their values.": ["Menukar mata wang mengemas kini label amaun sambil mengekalkan nilainya.", "Mengubah mata uang mengganti label nominal dan mempertahankan nilainya.", "การเปลี่ยนสกุลเงินจะเปลี่ยนป้ายสกุลเงินโดยคงจำนวนเงินเดิม"],

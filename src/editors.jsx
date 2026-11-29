@@ -5,6 +5,7 @@ import { active, addMonths, categoryMonth, commitmentCategories, dateLabel, dueD
 import { readBackup } from './backup.js'
 import { allocationRows } from './transfers.js'
 import { convertSpendingToCommitment, isSpendingHistory, spendingConversionPlan } from './spendingConversion.js'
+import { SpendingItemTrend } from './SpendingItemTrend.jsx'
 
 export const statuses = {
   paid: { label: 'Paid', icon: Check },
@@ -13,13 +14,13 @@ export const statuses = {
   recorded: { label: 'Recorded spending', icon: ReceiptText },
 }
 
-export function Modal({ title, children, close, busy = false }) {
+export function Modal({ title, children, close, busy = false, className = '' }) {
   const ref = useRef(null)
   useEffect(() => {
     ref.current.showModal()
     ref.current.querySelector('[data-initial-focus]')?.focus()
   }, [])
-  return <dialog ref={ref} className="modal" aria-labelledby="modal-title"
+  return <dialog ref={ref} className={['modal', className].filter(Boolean).join(' ')} aria-labelledby="modal-title"
     onCancel={event => { event.preventDefault(); if (!busy) close() }}>
     <header className="modal-head">
       <h2 id="modal-title">{title}</h2>
@@ -334,8 +335,8 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
       setBusy(false)
     }
   }
-  return <Modal title={titles[type]} close={close} busy={busy}>
-    <form className="editor" onSubmit={submit}>
+  const trend = type === 'category' && item && editor.trendMonths
+  const form = <form className="editor" onSubmit={submit}>
       {type === 'income' && <>
         <MoneyField label={t("Default monthly take-home income")} name="income" value={data.income} required={false} placeholder={t("Enter income")} />
         <MoneyField label={t("Base income override (optional)")} name="override" value={data.incomeByMonth[month]} required={false} placeholder={t("Use default")} />
@@ -530,6 +531,14 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
         <button type="submit" className="button primary" disabled={busy || (converting && !transferInRange)} data-initial-focus={copying && editor.month ? "" : undefined}>{busy ? t("Saving…") : copying ? t("Copy value") : converting ? t("Transfer as commitment") : type === 'reset' ? t("Start fresh") : type === 'import' ? t("Import and replace") : t("Save changes")}</button>
       </footer>
     </form>
+  return <Modal title={trend ? item.name : titles[type]} close={close} busy={busy} className={trend ? 'spending-item-modal' : ''}>
+    {trend ? <>
+      <SpendingItemTrend data={data} item={item} months={trend} />
+      <details className="spending-item-edit">
+        <summary>{t('Edit spending item')}</summary>
+        {form}
+      </details>
+    </> : form}
   </Modal>
 }
 

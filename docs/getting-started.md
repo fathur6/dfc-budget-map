@@ -46,7 +46,7 @@ You can do all of this in a browser. GitHub keeps your copy of the app, Vercel h
 
 1. On **Overview**, choose the month and click the pencil on **Cash inflow**. Enter your take-home income and save. Refresh the page and check the number is still there.
 2. In **Commitment Map → Add commitment**, enter a bill or instalment. Add its amount, first month and due day. For a one-off bill, set the first and last month to the same month.
-3. In **Monthly Spending → Add item**, add a spending item and open its cell for the month to enter the amount.
+3. In **Monthly Spending → Add item**, add a spending item and open its cell for the month to enter the amount. Select an item's name to see its six-month trend and expand **Edit spending item** below it.
 4. Open **Monthly Transfer** to check off commitment payments and spending transfers after completing them. On a phone, tap **Transfer** in the bottom navigation and switch between the two checklists there.
 5. Use **Data → Export backup** to save a copy. If you already have a browser budget, export it while signed out and import it after signing in to your new app. **Import budget** replaces the budget in the workspace currently open.
 
