@@ -1,6 +1,6 @@
 # DFC Budget Map
 
-Plan monthly cash flow in MYR, track payments and spending, and see what a new commitment would do to your budget. Due dates follow Malaysia time.
+Plan monthly cash flow, track payments and spending, and see what a new commitment would do to your budget. Choose a currency and time zone in **Settings**. The defaults are MYR and Malaysia time.
 
 ## When bills collide in month five
 
@@ -76,7 +76,7 @@ See [Add Budget Map to your phone](docs/getting-started.md#add-budget-map-to-you
 
 - Open any **Income** cell in Monthly Summary to set the base income for that month and add gifts, project income, loan proceeds or other sources. A blank override uses the default. Set the override to zero for months with only additional sources. Without a known base income, the app leaves the balance blank.
 - Gifts, project income and other income are added to the selected month’s income. Loan proceeds appear separately and increase that month’s cash balance. Enter repayments in the Commitment Map.
-- The Commitment Map keeps original due dates. Outstanding balances past their due dates appear in the current budget through the 20th, then roll into the next budget from the 21st, in Malaysia time. A payment planned for a later budget stays there until that budget rolls forward. **View transfers** in Monthly Summary shows the original total and each adjustment.
+- The Commitment Map keeps original due dates. Outstanding balances past their due dates appear in the current budget through the 20th, then roll into the next budget from the 21st in your selected time zone. A payment planned for a later budget stays there until that budget rolls forward. **View transfers** in Monthly Summary shows the original total and each adjustment.
 - The dashboard includes paid and unpaid commitments in their allocated months. An instalment with a verified due date becomes missed after its original due day unless marked paid.
 - The balance is income plus loan proceeds, minus commitments and recorded spending. Empty spending cells count as zero, including in the simulator.
 - The simulator adds the proposed payment to every month of its term and excludes loan proceeds. It includes each instalment in its allocated month and applies older missed payments still due to the first month of the scenario. It checks the lowest remaining balance against the entered buffer.

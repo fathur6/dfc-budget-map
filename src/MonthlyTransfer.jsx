@@ -1,7 +1,7 @@
 import { t } from './preferences.js'
 import { useRef, useState } from 'react'
 import { AlertTriangle, ArrowDown, ArrowDownLeft, ArrowLeftRight, Check, CreditCard, Pencil, Wallet } from 'lucide-react'
-import { addMonths, appendIncomeSource, dateLabel, money, monthLabel, parseMoney, todayMYT } from './budget.js'
+import { addMonths, appendIncomeSource, dateLabel, money, monthLabel, parseMoney, todayInZone } from './budget.js'
 import { MoneyField } from './editors.jsx'
 import { SavingsTransfers } from './SavingsJars.jsx'
 import { checklistProgress, commitmentChecklist, isOutstandingArrears, markCommitmentPaid, spendingChecklist } from './transfers.js'
@@ -139,7 +139,7 @@ export function MonthlyTransfer({ data, month, today, summary, save, open, compa
       return
     }
     const received = event.nativeEvent.submitter?.value === 'received'
-    const paymentDate = todayMYT()
+    const paymentDate = todayInZone()
     const receivedMonth = paymentDate.slice(0, 7)
     if (received && month !== receivedMonth && month !== addMonths(receivedMonth, 1)) {
       setError('Select the current or next budget month to record salary received.')
@@ -241,7 +241,7 @@ export function MonthlyTransfer({ data, month, today, summary, save, open, compa
           {row.status === 'paid' ? <span className="transfer-complete"><Check size={14} /> {t("Paid")}</span>
             : <button type="button" className="button secondary" aria-label={t("Mark {name}, due {date}, paid", { name: row.item.name, date: dateLabel(row.due) })}
               disabled={saving || firstPending.get(row.item.id) !== row.key}
-              onClick={() => update(() => markCommitmentPaid(data, row, month, todayMYT()))}>{t("Mark paid")}</button>}
+              onClick={() => update(() => markCommitmentPaid(data, row, month, todayInZone()))}>{t("Mark paid")}</button>}
         </>}
       </Checklist>
       <Checklist id="checklist-spending" title={t("Spending transfers")} icon={Wallet} rows={spendingRows} hidden={!showSpending}

@@ -183,7 +183,7 @@ export function SavingsEditor({ editor, data, save, close, today, reload }) {
       </> : <>
         <p className="editor-note">{jar?.name} · {jar && accountLabel(jar)}{plan && ` · ${monthLabel(editor.month, 'long')}`}</p>
         <MoneyField name="amount" label={t(plan ? 'Planned savings' : 'Amount')} value={entry?.amount ?? editor.amount} />
-        {plan ? <p className="editor-note">{t('Enter RM 0 to skip a planned deposit for this month.')}</p> : <div className="form-grid">
+        {plan ? <p className="editor-note">{t('Enter zero to skip a planned deposit for this month.')}</p> : <div className="form-grid">
           {dateField('Transaction date', entry?.date)}
           {kind !== 'opening' && <MonthField name="month" label={t('Budget month')} value={entry?.month ?? editor.month} />}
         </div>}

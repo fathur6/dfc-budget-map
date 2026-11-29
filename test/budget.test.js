@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   addMonths, appendIncomeSource, demoBudget, dueDate, emptyBudget, installment, monthSummary, nextMonthChange,
-  outstandingBefore, parseMoney, projectClosingCash, projectCommitment, simulate, spendingReviewKey, todayMYT,
+  outstandingBefore, parseMoney, projectClosingCash, projectCommitment, simulate, spendingReviewKey, todayInZone,
 } from '../src/budget.js'
 import { readBackup } from '../src/backup.js'
 
@@ -10,7 +10,7 @@ const today = '2026-11-13'
 const data = demoBudget(today)
 
 test('uses MYT midnight and handles short months and year boundaries', () => {
-  assert.equal(todayMYT(new Date('2026-11-12T16:00:00Z')), today)
+  assert.equal(todayInZone(new Date('2026-11-12T16:00:00Z')), today)
   assert.equal(addMonths('2026-12', 1), '2027-01')
   assert.equal(dueDate('2028-02', 31), '2028-02-29')
   assert.equal(dueDate('2027-02', 31), '2027-02-28')
@@ -143,7 +143,7 @@ test('appends additional income sources for one month and retains the existing l
   assert.equal(base.incomeSourcesByMonth[december].length, 1)
   assert.deepEqual(readBackup(JSON.stringify({ format: 'dfc-budget-map', version: 1, budget: updated })), updated)
   assert.throws(() => appendIncomeSource(base, december, 'Invalid', 100), /Choose an income source/)
-  assert.throws(() => appendIncomeSource(base, december, 'Gift', 0), /greater than RM 0.00/)
+  assert.throws(() => appendIncomeSource(base, december, 'Gift', 0), /positive amount/)
 })
 
 test('includes a one-off instalment outside the schedule and carries it once if overdue', () => {

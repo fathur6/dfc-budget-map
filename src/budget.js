@@ -1,12 +1,11 @@
-import { appLocale } from './preferences.js'
+import { appCurrency, appLocale, appTimeZone } from './preferences.js'
 
-const mytDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: '2-digit', day: '2-digit',
-})
-const currency = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const amountFormatter = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-export function todayMYT(now = new Date()) {
-  return mytDate.format(now)
+export function todayInZone(now = new Date(), timeZone = appTimeZone()) {
+  const formatter = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+  const parts = Object.fromEntries(formatter.formatToParts(now).map(({ type, value }) => [type, value]))
+  return `${parts.year}-${parts.month}-${parts.day}`
 }
 
 export function addMonths(month, count) {
@@ -26,14 +25,17 @@ export function dueDate(month, day) {
   return month + '-' + String(Math.min(day, lastDay)).padStart(2, '0')
 }
 
-export function money(sen) {
-  return sen == null ? '—' : (sen < 0 ? '−' : '') + 'RM ' + currency.format(Math.abs(sen) / 100)
+export const moneyPrefix = () => appCurrency() === 'MYR' ? 'RM' : appCurrency()
+export const formatMoneyNumber = units => amountFormatter.format(Math.abs(units) / 100)
+
+export function money(units) {
+  return units == null ? '—' : `${units < 0 ? '−' : ''}${moneyPrefix()} ${formatMoneyNumber(units)}`
 }
 
 export function parseMoney(value) {
   if (typeof value !== 'string' || !/^\d{1,7}(?:\.\d{1,2})?$/.test(value.trim())) return null
-  const [ringgit, sen = ''] = value.trim().split('.')
-  return Number(ringgit) * 100 + Number(sen.padEnd(2, '0'))
+  const [whole, fraction = ''] = value.trim().split('.')
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
 }
 
 export function inputMoney(sen) {
@@ -82,7 +84,7 @@ export const incomeSourceTypes = ['Gift', 'Project', 'Loan proceeds', 'Incentive
 export function appendIncomeSource(data, month, type, amount) {
   if (!validMonth(month) || !incomeSourceTypes.includes(type)) throw new Error('Choose an income source for this month.')
   if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 999999999) {
-    throw new Error('Enter an amount greater than RM 0.00 with up to two decimal places.')
+    throw new Error('Enter a positive amount with up to two decimal places.')
   }
   const sources = data.incomeSourcesByMonth?.[month] ?? []
   return {

@@ -1,6 +1,6 @@
 import { t } from './preferences.js'
 import { useState } from 'react'
-import { inputMoney, money, monthLabel, parseMoney, spendingReviewKey, validMonth } from './budget.js'
+import { inputMoney, money, moneyPrefix, monthLabel, parseMoney, spendingReviewKey, validMonth } from './budget.js'
 import { Modal, MonthField } from './editors.jsx'
 
 export function SpendingReview({ data, month, confirmed, save }) {
@@ -70,7 +70,7 @@ export function OpeningCashEditor({ openingCash, month, close, save, data }) {
       <p className="muted form-note">{t("Enter the cash available at the start of the selected month, before that month’s income or payments. Use a negative amount for an overdraft.")}</p>
       <MonthField label={t("Opening month")} name="opening-month" value={openingCash?.month ?? month} />
       <label className="field"><span>{t("Opening cash balance")}</span><div className="money-input">
-        <span>RM</span><input name="opening-amount" inputMode="decimal" pattern="-?[0-9]{1,7}(\.[0-9]{1,2})?"
+        <span>{moneyPrefix()}</span><input name="opening-amount" inputMode="decimal" pattern="-?[0-9]{1,7}(\.[0-9]{1,2})?"
           placeholder="0.00" defaultValue={inputMoney(openingCash?.amount)} required />
       </div></label>
       {error && <p className="form-error" role="alert">{t(error)}</p>}

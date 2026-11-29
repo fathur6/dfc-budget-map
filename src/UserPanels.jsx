@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { ExternalLink, Send } from 'lucide-react'
 import { Modal } from './editors.jsx'
-import { languages, t } from './preferences.js'
+import { appLocale, currencies, languages, t, timeZoneLabel, timeZones } from './preferences.js'
 
 const guide = 'https://github.com/fathur6/dfc-budget-map/blob/main/docs/getting-started.md'
 const errorMessages = {
@@ -74,6 +74,7 @@ export function FeatureRequest({ close, language }) {
 }
 
 export function Settings({ close, preferences, change, supabase }) {
+  const currencyNames = typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames(appLocale(), { type: 'currency', fallback: 'none' })
   const integrations = [
     ['Vercel', 'Hosting and deployment', __APP_SERVICES__.vercel ? 'Hosted' : 'Local preview', '#1-create-your-app-on-vercel'],
     ['Supabase', 'Private sign-in and budget sync', supabase ? 'Configured' : 'Browser storage', '#connect-an-existing-supabase-project'],
@@ -93,6 +94,25 @@ export function Settings({ close, preferences, change, supabase }) {
             <option value="dark">{t('Dark')}</option>
           </select>
         </label>
+        <label className="field"><span>{t('Currency')}</span>
+          <select value={preferences.currency} aria-describedby="currency-note"
+            onChange={event => change({ ...preferences, currency: event.target.value })}>
+            {currencies.map(code => {
+              const name = currencyNames && currencyNames.of(code)
+              return <option key={code} value={code}>{name ? `${code} · ${name}` : code}</option>
+            })}
+          </select>
+        </label>
+        <label className="field"><span>{t('Time zone')}</span>
+          <select value={preferences.timeZone} aria-describedby="timezone-note"
+            onChange={event => change({ ...preferences, timeZone: event.target.value })}>
+            {timeZones.map(zone => <option key={zone} value={zone}>{timeZoneLabel(zone)}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="settings-notes">
+        <p id="currency-note">{t('Changing currency relabels amounts and keeps their values.')}</p>
+        <p id="timezone-note">{t('The time zone sets today’s date, due-date status and the monthly budget cutoff.')}</p>
       </div>
       <h3>{t('Integrations')}</h3>
       <ul className="settings-integrations" role="list">

@@ -50,6 +50,8 @@ h1, h2 { letter-spacing: -.045em; }
 .support-button svg { color: var(--green); }
 .app-version { color: var(--muted); font: 10px var(--mono); padding-inline: 7px; white-space: nowrap; }
 .sidebar-meta { border-top: 1px solid var(--line); color: var(--dim); font: 10px var(--mono); padding: 16px 7px 2px; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.locale-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-notes { display: grid; gap: 4px; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .live-dot { width: 7px; height: 7px; border-radius: 100%; display: inline-block; flex: none; background: var(--green); box-shadow: 0 0 10px #42e7ad69; }
 .main { min-width: 0; }
 .topbar {
@@ -91,7 +93,7 @@ h1 { font-size: clamp(32px, 4.3vw, 52px); font-weight: 690; line-height: 1.06; }
 .metric.blue .metric-icon { background: #202d3c; border-color: #314459; color: var(--blue); }
 .metric-edit { margin-left: auto; width: 27px; height: 27px; }
 .amount { display: inline-block; font: 650 clamp(17px, 2.05vw, 32px)/1.1 'Geist Variable', sans-serif; letter-spacing: -.05em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.ringgit { font-size: .62em; letter-spacing: 0; }
+.currency-prefix { font-size: .62em; letter-spacing: 0; }
 .metric-note { font-size: 11px; line-height: 1.35; color: var(--muted); }
 .metric-note strong { color: #d2dee7; font-weight: 570; }
 .panel { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }

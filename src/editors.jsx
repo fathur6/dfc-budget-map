@@ -1,7 +1,7 @@
 import { t } from './preferences.js'
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRight, Check, Clock3, Plus, ReceiptText, X } from 'lucide-react'
-import { active, addMonths, categoryMonth, commitmentCategories, dateLabel, dueDate, incomeSourceTypes, inputMoney, installment, money, monthLabel, parseMoney, paymentKey, remainingInstallment, spendingCategories, validDate, validMonth } from './budget.js'
+import { active, addMonths, categoryMonth, commitmentCategories, dateLabel, dueDate, incomeSourceTypes, inputMoney, installment, money, moneyPrefix, monthLabel, parseMoney, paymentKey, remainingInstallment, spendingCategories, validDate, validMonth } from './budget.js'
 import { readBackup } from './backup.js'
 import { allocationRows } from './transfers.js'
 import { convertSpendingToCommitment, isSpendingHistory, spendingConversionPlan } from './spendingConversion.js'
@@ -30,7 +30,7 @@ export function Modal({ title, children, close, busy = false }) {
 }
 
 export function MoneyField({ label, name, value, required = true, placeholder = '0.00' }) {
-  return <label className="field"><span>{label}</span><div className="money-input"><span>RM</span>
+  return <label className="field"><span>{label}</span><div className="money-input"><span>{moneyPrefix()}</span>
     <input name={name} inputMode="decimal" pattern="[0-9]{1,7}(\.[0-9]{1,2})?" placeholder={placeholder}
       defaultValue={inputMoney(value)} required={required} />
   </div></label>
@@ -53,7 +53,7 @@ function readMonth(value, optional = false) {
 function readAmount(value, { optional = false, positive = false } = {}) {
   if (optional && !value) return null
   const amount = parseMoney(value)
-  if (amount == null || (positive && amount === 0)) throw new Error('Enter a valid ringgit amount with up to two decimal places.')
+  if (amount == null || (positive && amount === 0)) throw new Error('Enter a valid amount with up to two decimal places.')
   return amount
 }
 
@@ -340,7 +340,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
         <MoneyField label={t("Default monthly take-home income")} name="income" value={data.income} required={false} placeholder={t("Enter income")} />
         <MoneyField label={t("Base income override (optional)")} name="override" value={data.incomeByMonth[month]} required={false} placeholder={t("Use default")} />
         <label className="check-field"><input type="checkbox" name="unknown" defaultChecked={data.incomeByMonth[month] === null} /> {t("Base income is unknown this month")}</label>
-        <p className="muted form-note">{t("Enter RM 0 as the override if this month has only additional sources.")}</p>
+        <p className="muted form-note">{t("Enter zero as the override if this month has only additional sources.")}</p>
         <fieldset className="income-sources">
           <legend>{t("Additional sources")}</legend>
           {incomeRows.map((source, index) => <fieldset className="income-source" key={source.key}>
@@ -494,7 +494,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
               placeholder={String(item.day)} onChange={event => setPaymentDay(event.target.value)} />
           </label>
         </div>
-        <p className="muted form-note">{item.provisional ? t("This schedule is provisional. Confirm its dates in the commitment editor to enable automatic overdue status.") : expired ? t("The original due date has passed.") : t("Unpaid instalments turn red after their due date in Malaysia time.")} {t("Mark an instalment paid once it is fully settled.")}</p>
+        <p className="muted form-note">{item.provisional ? t("This schedule is provisional. Confirm its dates in the commitment editor to enable automatic overdue status.") : expired ? t("The original due date has passed.") : t("Unpaid instalments turn red after their due date in your selected time zone.")} {t("Mark an instalment paid once it is fully settled.")}</p>
       </>}
       {type === 'spending' && <>
         <p className="muted form-note">{monthLabel(month, 'long')}</p>

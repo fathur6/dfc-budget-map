@@ -1,7 +1,7 @@
 import { t } from './preferences.js'
 import { useState } from 'react'
 import { ArrowRight, FlaskConical } from 'lucide-react'
-import { money, monthLabel, parseMoney, projectCommitment, simulate, validMonth } from './budget.js'
+import { money, moneyPrefix, monthLabel, parseMoney, projectCommitment, simulate, validMonth } from './budget.js'
 import { MonthField } from './editors.jsx'
 import { CashFlowChart } from './CashFlowChart.jsx'
 import { projectSavingsSupport } from './savings.js'
@@ -67,7 +67,7 @@ function SavingsSupport({ support }) {
   const additional = after.used - before.used
   return <section className="panel map-panel" aria-labelledby="savings-support-title">
     <div className="panel-heading"><div><h2 id="savings-support-title">{t('Use savings to cover shortfalls')}</h2>
-      <p>{t('Uses confirmed jar balances above their minimums to cover monthly shortfalls up to RM 0.')}</p></div></div>
+      <p>{t('Uses confirmed jar balances above their minimums to cover monthly shortfalls up to zero.')}</p></div></div>
     <p className="savings-support-summary">{t('{amount} drawn from savings with the new instalment.', { amount: money(after.used) })}
       {additional > 0 && <> {t('{amount} more than before the new instalment.', { amount: money(additional) })}</>}
       {uncovered > 0 && <> <strong className="cash-negative">{t('{amount} in shortfalls remains.', { amount: money(uncovered) })}</strong></>}</p>
@@ -102,7 +102,7 @@ export function Simulator({ data, month, today, compact }) {
     const duration = Number(form.get('duration'))
     if (amount == null || amount <= 0 || buffer == null || !validMonth(start)
       || start < today.slice(0, 7) || !Number.isInteger(duration) || duration < 1 || duration > 120) {
-      setError('Enter a positive monthly amount, a valid start month, 1–120 months and a buffer of RM 0 or more.')
+      setError('Enter a positive monthly amount, a valid start month, 1–120 months and a buffer of zero or more.')
       setScenario(null)
       return
     }
@@ -117,10 +117,10 @@ export function Simulator({ data, month, today, compact }) {
       </div>
       <form className="sim-form" onSubmit={submit} onInput={() => { setScenario(null); setError('') }}>
         <div className="form-grid">
-          <label className="field"><span>{t("New monthly payment")}</span><div className="money-input"><span>RM</span><input name="amount" inputMode="decimal" placeholder="0.00" required /></div></label>
+          <label className="field"><span>{t("New monthly payment")}</span><div className="money-input"><span>{moneyPrefix()}</span><input name="amount" inputMode="decimal" placeholder="0.00" required /></div></label>
           <MonthField label={t("Start month")} name="start" value={month > today.slice(0, 7) ? month : today.slice(0, 7)} min={today.slice(0, 7)} />
           <label className="field"><span>{t("Term (months)")}</span><input type="number" name="duration" min="1" max="120" defaultValue="12" required /></label>
-          <label className="field"><span>{t("Minimum monthly buffer")}</span><div className="money-input"><span>RM</span><input name="buffer" inputMode="decimal" defaultValue="0.00" required /></div></label>
+          <label className="field"><span>{t("Minimum monthly buffer")}</span><div className="money-input"><span>{moneyPrefix()}</span><input name="buffer" inputMode="decimal" defaultValue="0.00" required /></div></label>
         </div>
         <button className="button primary" type="submit">{t("Run scenario")} <ArrowRight size={16} /></button>
         {error && <p className="form-error" role="alert">{t(error)}</p>}

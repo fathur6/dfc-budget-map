@@ -8,8 +8,8 @@ import {
 import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
 import {
-  active, addMonths, categoryMonth, dateLabel, emptyBudget, installment, installmentParts, money, monthLabel, monthSummary,
-  paymentKey, projectClosingCash, remainingInstallment, salaryChecklistMonth, todayMYT, validMonth,
+  active, addMonths, categoryMonth, dateLabel, emptyBudget, formatMoneyNumber, installment, installmentParts, money, moneyPrefix, monthLabel, monthSummary,
+  paymentKey, projectClosingCash, remainingInstallment, salaryChecklistMonth, todayInZone, validMonth,
 } from './budget.js'
 import { Editor, Modal, MonthField, SetPassword, SignIn, statuses } from './editors.jsx'
 import { incompleteConfig, loadBudget, saveBudget, supabase } from './storage.js'
@@ -24,7 +24,7 @@ import { MonthlyTransfer } from './MonthlyTransfer.jsx'
 import { SavingsEditor, SavingsJars } from './SavingsJars.jsx'
 import { PaymentAllocation } from './PaymentAllocation.jsx'
 import { FeatureRequest, Settings } from './UserPanels.jsx'
-import { applyPreferences, readPreferences, savePreferences, t } from './preferences.js'
+import { applyPreferences, readPreferences, savePreferences, t, timeZoneLabel } from './preferences.js'
 import './styles.css'
 import './light.css'
 import './mobile.css'
@@ -69,11 +69,9 @@ function checklistMonthFromHash() {
 
 const icons = { Housing: House, Transport: CarFront, Utilities: Zap, Financing: CreditCard }
 const rangeOffsets = [-1, 0, 1, 2, 3, 4]
-const amountFormatter = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
 function Amount({ value }) {
   if (value == null) return <span className="amount">—</span>
-  return <span className="amount"><span className="ringgit">{value < 0 ? '−RM' : 'RM'}</span> {amountFormatter.format(Math.abs(value) / 100)}</span>
+  return <span className="amount"><span className="currency-prefix">{value < 0 ? '−' : ''}{moneyPrefix()}</span> {formatMoneyNumber(value)}</span>
 }
 
 function Metric({ icon: Icon, label, value, tone = '', note, onEdit, children }) {
@@ -495,7 +493,7 @@ function OverviewDetails({ title, icon: Icon, children }) {
 function App() {
   const compact = useSyncExternalStore(subscribeToWidth, isNarrowScreen)
   const [preferences, setPreferences] = useState(readPreferences)
-  const [today, setToday] = useState(todayMYT)
+  const [today, setToday] = useState(todayInZone)
   const current = today.slice(0, 7)
   const [month, setMonth] = useState(() => checklistMonthFromHash() ?? current)
   const [section, setSection] = useState(sectionFromHash)
@@ -510,7 +508,7 @@ function App() {
   const snapshot = loaded?.identity === identity ? loaded?.snapshot : null
 
   useEffect(() => {
-    const update = () => setToday(todayMYT())
+    const update = () => setToday(todayInZone())
     const id = setInterval(update, 30000)
     window.addEventListener('focus', update)
     return () => { clearInterval(id); window.removeEventListener('focus', update) }
@@ -523,7 +521,7 @@ function App() {
   useEffect(() => {
     if (!identity) return
     let cancelled = false
-    loadBudget(identity === 'local' ? null : { id: identity }, todayMYT()).then(snapshot => {
+    loadBudget(identity === 'local' ? null : { id: identity }, todayInZone()).then(snapshot => {
       if (!cancelled) setLoaded({ identity, snapshot })
     }).catch(failure => {
       if (!cancelled) setError(failure.message || 'The saved budget could not be loaded.')
@@ -572,6 +570,16 @@ function App() {
     if (transferPageActive) window.location.hash = transferPage[0] + '/' + value
   }
 
+  function changePreferences(value) {
+    savePreferences(value)
+    setPreferences(value)
+    if (value.timeZone === preferences.timeZone) return
+    const nextToday = todayInZone()
+    const nextCurrent = nextToday.slice(0, 7)
+    setToday(nextToday)
+    if (month === current && nextCurrent !== current) chooseMonth(nextCurrent)
+  }
+
   useEffect(() => {
     const syncSection = () => {
       setSection(sectionFromHash())
@@ -596,6 +604,7 @@ function App() {
   const openSimulator = () => { closeEditor(); navigate('simulator') }
   const openSavings = () => { closeEditor(); navigate('savings-jars') }
   const storageStatus = user ? 'Supabase' : snapshot?.demo ? t("Demo · browser") : t("Browser storage")
+  const localeSummary = `${preferences.currency} · ${timeZoneLabel(preferences.timeZone)}`
   const dataActions = [
     ...(user ? [['password', 'Set sign-in password', KeyRound, () => setEditor({ type: 'password' })]] : []),
     ['import', 'Import budget', FileUp, () => setEditor({ type: 'import' })],
@@ -617,7 +626,7 @@ function App() {
           {utilityActions.map(([type, label, Icon]) => <button key={type} className={type === 'support' ? 'help support-button' : 'help'}
             onClick={() => setEditor({ type })}><Icon size={17} aria-hidden="true" /> {t(label)}</button>)}
         </div>
-        <span className="sidebar-meta"><span className="live-dot" /> MYR <span>·</span> {t("Malaysia time")}</span>
+        <span className="sidebar-meta"><span className="live-dot" /><span className="locale-summary" title={localeSummary}>{localeSummary}</span></span>
         <span className="app-version">{__APP_VERSION_LABEL__}</span>
       </div>
     </aside>}
@@ -725,6 +734,7 @@ function App() {
       <div className="editor mobile-menu">
         <div className="mobile-menu-status">
           <span className={'mode ' + (user ? 'cloud' : '')}><Database size={13} /> {storageStatus}</span>
+          <span className="locale-summary" title={localeSummary}>{localeSummary}</span>
           <span className="app-version">{__APP_VERSION_LABEL__}</span>
         </div>
         <div className="mobile-menu-items">
@@ -752,9 +762,9 @@ function App() {
     {editor?.type === 'help' && <Modal title={t("How it works")} close={() => setEditor(null)}>
       <div className="editor help-copy">
         <p>{t("Open an income cell to enter base income and additional sources for that month. Record loan proceeds there and add repayments in the Commitment Map. Set the same first and last month for a one-off bill.")}</p>
-        <p>{t("Commitment cells keep their original due dates. From the 21st (Malaysia time), overdue balances roll into the next budget month. Use Record amount to pay the oldest instalment first and View transfers to see how amounts moved.")}</p>
+        <p>{t("Commitment cells keep their original due dates. From the 21st in your selected time zone, overdue balances roll into the next budget month. Use Record amount to pay the oldest instalment first and View transfers to see how amounts moved.")}</p>
         <p>{t("Record Salary received in Monthly Transfer for the intended budget month. Payments for next month count toward that budget from the 21st, or from an earlier recorded salary receipt. Spending transfers use the selected month.")}</p>
-        <p>{t("Unpaid cells with verified schedules turn red after their due date in Malaysia time. Due days after the last day of a month are treated as month-end.")}</p>
+        <p>{t("Unpaid cells with verified schedules turn red after their due date in your selected time zone. Due days after the last day of a month are treated as month-end.")}</p>
         <p>{t("The Overview and Monthly Summary balances use income plus loan proceeds, minus commitments and recorded spending. The simulator also uses recorded spending. Empty spending cells count as zero.")}</p>
         <p>{t("Confirm spending once you have reviewed a month. An opening cash balance adds a projection of closing cash to Monthly Summary.")}</p>
         <p>{t("The simulator excludes loan proceeds and follows the payment months you choose. It charges earlier missed payments that still need to be covered to the first month of the scenario.")}</p>
@@ -806,7 +816,7 @@ function App() {
       editor={editor} data={data} save={save} close={closeEditor} today={today} reload={refresh} />}
     {editor?.type === 'feature-request' && <FeatureRequest close={() => setEditor(null)} language={preferences.language} />}
     {editor?.type === 'settings' && <Settings close={() => setEditor(null)} preferences={preferences} supabase={supabase}
-      change={value => { savePreferences(value); setPreferences(value) }} />}
+      change={changePreferences} />}
     {editor && !['sign-in', 'password', 'help', 'support', 'feature-request', 'settings', 'mobile-menu', 'month', 'commitment-breakdown', 'opening-cash', 'allocate-payment', ...savingsEditors].includes(editor.type) && snapshot && <Editor
       key={identity + ':' + editor.type} editor={editor} close={() => setEditor(null)} snapshot={snapshot} month={editor.month ?? month}
       today={today} save={save} reload={refresh} open={setEditor} />}

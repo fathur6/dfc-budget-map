@@ -73,6 +73,8 @@ Budget Map sends DeepSeek a small set of predefined budget patterns. Exact amoun
 
 Open **Settings** to choose English, Bahasa Melayu, Bahasa Indonesia or Thai and switch between the light and dark themes. Preferences are saved in the browser. **Settings** also shows the deployment's Vercel, Supabase and DeepSeek configuration with links to their setup instructions.
 
+Use **Currency** to set the unit shown on amounts and **Time zone** to set the date used for overdue commitments and the monthly budget cutoff. Currency changes relabel amounts and keep their values. Amounts use two decimal places. The defaults are MYR and Malaysia time.
+
 For a self-hosted app, you can [connect Request a feature to your own Google Sheet](feature-requests.md).
 
 ## Add Budget Map to your phone

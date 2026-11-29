@@ -1,6 +1,6 @@
 import { t } from './preferences.js'
 import { useState } from 'react'
-import { inputMoney, money, monthLabel, parseMoney, paymentBudgetMonth, validDate } from './budget.js'
+import { inputMoney, money, moneyPrefix, monthLabel, parseMoney, paymentBudgetMonth, validDate } from './budget.js'
 import { Modal } from './editors.jsx'
 import { allocationRows, recordAllocatedPayment, splitPayment } from './transfers.js'
 
@@ -35,7 +35,7 @@ export function PaymentAllocation({ data, item, month, today, initialAmount, clo
     <form className="editor" onSubmit={submit}>
       <p className="muted form-note">{monthLabel(month, 'long')} {t("budget ·")} {money(due)} {t("outstanding. The oldest instalment on this checklist is paid first.")}</p>
       <div className="form-grid">
-        <label className="field"><span>{t("Amount paid")}</span><div className="money-input"><span>RM</span>
+        <label className="field"><span>{t("Amount paid")}</span><div className="money-input"><span>{moneyPrefix()}</span>
           <input inputMode="decimal" placeholder="0.00" data-initial-focus value={amountInput}
             onChange={event => setAmountInput(event.target.value)} required />
         </div></label>
