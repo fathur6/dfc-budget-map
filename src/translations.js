@@ -328,6 +328,8 @@ const messages = {
   "Malaysia time": ["Waktu Malaysia", "Waktu Malaysia", "เวลามาเลเซีย"],
   "Mark {name}, due {date}, paid": ["Tanda {name}, perlu dibayar pada {date}, sebagai dibayar", "Tandai {name}, jatuh tempo {date}, sebagai dibayar", "ทำเครื่องหมายว่า {name} ครบกำหนด {date} ชำระแล้ว"],
   "Mark an instalment paid once it is fully settled.": ["Tandakan ansuran sebagai dibayar setelah dilunaskan.", "Tandai cicilan sebagai sudah dibayar setelah lunas.", "ทำเครื่องหมายว่าชำระแล้วเมื่อจ่ายค่างวดครบ"],
+  "Mark as paid": ["Tandakan sebagai dibayar", "Tandai sebagai dibayar", "ทำเครื่องหมายว่าชำระแล้ว"],
+  "Use Mark as paid when the full amount has been paid or transferred.": ["Pilih Tandakan sebagai dibayar apabila amaun penuh sudah dibayar atau dipindahkan.", "Pilih Tandai sebagai dibayar setelah seluruh jumlah dibayar atau ditransfer.", "เลือกทำเครื่องหมายว่าชำระแล้วเมื่อชำระหรือโอนครบจำนวน"],
   "Mark paid": ["Tanda dibayar", "Tandai dibayar", "ทำเครื่องหมายว่าชำระแล้ว"],
   "marked paid.": ["ditandakan dibayar.", "ditandai sudah dibayar.", "ทำเครื่องหมายว่าชำระแล้ว"],
   "Meets your buffer exactly in ": ["Tepat pada rizab untuk ", "Tepat pada cadangan untuk ", "เท่ากับเงินสำรองใน "],

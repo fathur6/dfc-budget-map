@@ -31,10 +31,10 @@ export function Modal({ title, children, close, busy = false, className = '' }) 
   </dialog>
 }
 
-export function MoneyField({ label, name, value, required = true, placeholder = '0.00' }) {
+export function MoneyField({ label, name, value, required = true, placeholder = '0.00', onInput }) {
   return <label className="field"><span>{label}</span><div className="money-input"><span>{moneyPrefix()}</span>
     <input name={name} inputMode="decimal" pattern="[0-9]{1,7}(\.[0-9]{1,2})?" placeholder={placeholder}
-      defaultValue={inputMoney(value)} required={required} />
+      defaultValue={inputMoney(value)} required={required} onInput={onInput} />
   </div></label>
 }
 
@@ -135,7 +135,11 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
   const sourceAmount = copying ? categoryMonth(data, item, editor.sourceMonth)?.spent : null
   const targetAmount = copying && targetMonth && targetMonth !== editor.sourceMonth
     ? categoryMonth(data, item, targetMonth)?.spent : null
-  const spendingAmount = type === 'spending' ? categoryMonth(data, item, month)?.spent : null
+  const spendingEntry = type === 'spending' ? categoryMonth(data, item, month) : null
+  const spendingAmount = spendingEntry?.spent ?? null
+  const [draftSpent, setDraftSpent] = useState(spendingAmount)
+  const canMarkSpendingPaid = type === 'spending' && draftSpent > 0
+    && (!spendingEntry?.transferred || draftSpent > spendingAmount)
   const payment = data.payments[key]
   const entry = type === 'payment' ? installment(data, item, month, today) : null
   const oneOff = type === 'payment' && (!entry || payment?.oneOff === true)
@@ -362,7 +366,10 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
         const destinationKey = paymentKey(item.id, destination)
         const spent = copying ? sourceAmount : readAmount(get('spent'), { optional: true })
         const previous = categoryMonth(data, item, destination)?.spent
-        if (spent == null && !item.spendingSchedule) delete next.spending[destinationKey]
+        if (!copying && event.nativeEvent.submitter?.value === 'mark-spending-paid') {
+          if (!(spent > 0)) throw new Error('Enter a valid amount with up to two decimal places.')
+          next.spending[destinationKey] = { spent, transferred: true }
+        } else if (spent == null && !item.spendingSchedule) delete next.spending[destinationKey]
         else if (previous !== spent) next.spending[destinationKey] = { spent }
       }
       await save(next)
@@ -565,7 +572,9 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
       </>}
       {type === 'spending' && <>
         <p className="muted form-note">{monthLabel(month, 'long')}</p>
-        <MoneyField label={t("Total spent this month")} name="spent" value={spendingAmount} required={false} placeholder={t("Enter monthly total")} />
+        <MoneyField label={t("Total spent this month")} name="spent" value={spendingAmount} required={false}
+          placeholder={t("Enter monthly total")} onInput={event => setDraftSpent(parseMoney(event.currentTarget.value))} />
+        {canMarkSpendingPaid && <p className="muted form-note">{t("Use Mark as paid when the full amount has been paid or transferred.")}</p>}
         {spendingAmount != null && <p className="muted form-note">{t("Clear the amount and save to remove this month’s total.")}</p>}
       </>}
       {copying && <>
@@ -596,6 +605,9 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
         <div className="spacer" />
         <button type="button" className="button secondary" disabled={busy} onClick={close}>{t("Cancel")}</button>
         <button type="submit" value={confirmCurrentTransfer ? "confirm-current-transfer" : undefined} className="button primary" disabled={busy || (converting && !transferInRange) || (convertingToSpending && !moveInRange)} data-initial-focus={copying && editor.month ? "" : undefined}>{busy ? t("Saving…") : confirmCurrentTransfer ? t("Confirm transfer") : copying ? t("Copy value") : converting ? t("Transfer as commitment") : convertingToSpending ? t(editingTransfer ? "Save changes" : "Transfer as spending") : type === 'reset' ? t("Start fresh") : type === 'import' ? t("Import and replace") : t("Save changes")}</button>
+        {canMarkSpendingPaid && <button type="submit" value="mark-spending-paid" className="button transfer-complete" disabled={busy}>
+          <Check size={16} aria-hidden="true" /> {t("Mark as paid")}
+        </button>}
       </footer>
     </form>
   return <Modal title={trend ? item.name : titles[type]} close={close} busy={busy} className={trend ? 'spending-item-modal' : ''}>
