@@ -1,9 +1,10 @@
 import { t } from './preferences.js'
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
-import { money, monthLabel, nextMonthChange } from './budget.js'
+import { addMonths, money, monthLabel, nextMonthChange } from './budget.js'
 import { Modal } from './editors.jsx'
-import { demoInsightFacts, monthlyInsightFacts, validInsightPlan } from './insights.js'
+import { savingsFlow } from './savings.js'
+import { demoInsightFacts, monthlyInsightContext, monthlyInsightFacts, validInsightPlan } from './insights.js'
 
 const unavailable = 'DeepSeek is temporarily unavailable. The dashboard summary is shown below.'
 const responseMessages = {
@@ -65,7 +66,27 @@ function reviewLabel(fact) {
   return t('Review income and loan proceeds')
 }
 
-export function OverviewInsights({ months, summaries, month, current, supabase, signedIn, chooseMonth, open, navigate }) {
+function CoachingNotes({ narrative, context, nextMonth }) {
+  const { stressBalance, threeMonthHeadroom } = context ?? {}
+  return <section className="coaching-notes next-month-change" aria-label={t("DeepSeek analysis")}>
+    <h3>{t("DeepSeek analysis")}</h3>
+    <dl>
+      <div><dt>{t("What this means")}</dt><dd>{narrative.diagnosis}</dd></div>
+      <div><dt>{t("What to do first")}</dt><dd>{narrative.nextStep}</dd></div>
+      <div><dt>{t("Saving and emergency readiness")}</dt><dd>{narrative.outlook}</dd></div>
+    </dl>
+    {stressBalance != null && <p className="coaching-scenario">{t("If spending stays at this month’s level, {month} would have {result} before loan proceeds.", {
+      month: monthLabel(nextMonth, 'long'),
+      result: stressBalance === 0 ? t("a break-even result")
+        : t(stressBalance < 0 ? 'a shortfall of {amount}' : 'a surplus of {amount}', { amount: money(Math.abs(stressBalance)) }),
+    })}</p>}
+    {threeMonthHeadroom != null && <p className="coaching-scenario">
+      {t("If the entered figures hold, the next three months have {amount} of combined headroom before loan proceeds and savings transfers.", { amount: money(threeMonthHeadroom) })}
+    </p>}
+  </section>
+}
+
+export function OverviewInsights({ savingsJars = [], today, language, months, summaries, month, current, supabase, signedIn, chooseMonth, open, navigate }) {
   const [confirm, setConfirm] = useState(false)
   const [run, setRun] = useState(null)
   const controller = useRef(null)
@@ -81,6 +102,10 @@ export function OverviewInsights({ months, summaries, month, current, supabase, 
   const transfers = facts.find(fact => fact.type === 'moved_to_later_month')
   const selectedIndex = months.indexOf(month)
   const selected = summaries[selectedIndex]
+  const savingsAnchor = month < current ? month : current
+  const savingStreak = savingsJars.length > 0 && [1, 2, 3]
+    .every(offset => savingsFlow(savingsJars, addMonths(savingsAnchor, -offset), today) < 0)
+  const context = monthlyInsightContext(summaries, selectedIndex, savingStreak)
 
   function reviewFact(fact) {
     if (fact.type === 'moved_to_later_month') open({ type: 'commitment-breakdown', month: fact.month })
@@ -105,12 +130,12 @@ export function OverviewInsights({ months, summaries, month, current, supabase, 
       const response = await fetch('/api/insights', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + data.session.access_token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ types }),
-        signal: AbortSignal.any([abort.signal, AbortSignal.timeout(20000)]),
+        body: JSON.stringify({ types, language, signals: demo ? ['spending_unconfirmed'] : context.signals }),
+        signal: AbortSignal.any([abort.signal, AbortSignal.timeout(32000)]),
       })
       const result = await response.json()
       if (response.ok && validInsightPlan(result, types)) {
-        setRun({ demo, plan: result })
+        setRun({ demo, plan: result, ...(!result.narrative && { message: unavailable }) })
         return
       }
       const message = Object.hasOwn(responseMessages, result?.error) ? responseMessages[result.error] : unavailable
@@ -147,6 +172,7 @@ export function OverviewInsights({ months, summaries, month, current, supabase, 
       {!run?.demo && review && <div className="overview-insights-actions">
         <button className="button secondary" type="button" onClick={() => reviewFact(review)}>{reviewLabel(review)}</button>
       </div>}
+      {plan?.narrative && <CoachingNotes narrative={plan.narrative} context={run.demo ? null : context} nextMonth={months[selectedIndex + 1]} />}
       {!run?.demo && <NextMonthChange month={months[selectedIndex + 1]} current={selected} next={summaries[selectedIndex + 1]} />}
     </div>
     {confirm && <Modal title={t("Explain this month with DeepSeek")} close={() => setConfirm(false)}>

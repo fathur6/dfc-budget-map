@@ -201,6 +201,11 @@ button.transfer-complete:hover:not(:disabled) { background: #204638; }
 .insight-facts .link-button { color: var(--blue); }
 .next-month-change { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
 .next-month-change h3 { margin: 0 0 5px; font-size: 14px; }
+.coaching-notes dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; margin: 10px 0 0; }
+.coaching-notes dl > div { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--canvas); }
+.coaching-notes dt { font-weight: 700; }
+.coaching-notes dd { margin: 4px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.coaching-scenario { margin: 10px 0 0; }
 .forecast-incomplete { color: var(--amber); }
 .next-month-change .forecast-incomplete { margin-top: 5px; }
 .overview-insights-content ul { margin: 7px 0 0; padding-inline-start: 20px; color: var(--muted); }

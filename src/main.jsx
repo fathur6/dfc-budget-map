@@ -690,8 +690,8 @@ function App() {
           {transferPageActive && <MonthlyTransfer key={identity + ':' + month} data={data}
             month={month} today={today} summary={summary} save={save} open={setEditor} compact={compact} />}
           {overviewPage && <>
-          <OverviewInsights key={identity + ':' + month + ':' + today + ':' + snapshot.revision}
-            months={months} summaries={summaries} month={month} current={current} supabase={supabase} signedIn={Boolean(user)}
+          <OverviewInsights key={identity + ':' + month + ':' + today + ':' + snapshot.revision + ':' + preferences.language}
+            savingsJars={data.savingsJars} today={today} language={preferences.language} months={months} summaries={summaries} month={month} current={current} supabase={supabase} signedIn={Boolean(user)}
             chooseMonth={setMonth} open={setEditor} navigate={navigate} />
           <div className="metrics">
             <Metric icon={ArrowDownLeft} label={t("Cash inflow")} value={summary.cashInflow} onEdit={() => setEditor({ type: 'income' })}

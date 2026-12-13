@@ -61,14 +61,14 @@ Savings transfers move money between your own accounts. **Overview** continues t
 
 ## Enable DeepSeek insights
 
-DeepSeek is optional. After you set up your sign-in, you can connect your own DeepSeek account to highlight what to review in each month's budget.
+DeepSeek is optional. After you set up your sign-in, you can connect your own DeepSeek account to interpret monthly cash flow, identify a priority and suggest ways to prepare for emergencies.
 
 1. Sign in to the DeepSeek API platform and create an API key for Budget Map. Usage, including demo requests, is billed to your own DeepSeek account. Check your API balance before testing. [Create a DeepSeek API key](https://platform.deepseek.com/api_keys) · [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/)
 2. Open your Budget Map project in **Vercel → Settings → Environment Variables → Add Environment Variable**. Select **Secret** (or **Sensitive**), enter `DEEPSEEK_API_KEY` in **Key**, paste your own API key in **Value**, select **Production**, and save. Keep the key in Vercel's secret setting. GitHub only needs the setting name, and browser variables prefixed with `VITE_` are public. [Vercel environment variable settings](https://vercel.com/academy/vercel-foundations/vercel-settings#environment-variables)
 3. In **Vercel → Deployments**, redeploy your latest production deployment so it picks up the setting. [Vercel redeploy steps](https://vercel.com/docs/deployments/managing-deployments#redeploy-a-project)
-4. Open your production app, sign in, and choose **Overview → Explain this month → Try with demo data**. Look for **Prioritized by DeepSeek** above the result. Then use **Back to my month → Explain this month → Explain my month** to review your own month.
+4. Open your production app, sign in, and choose **Overview → Explain this month → Try with demo data**. Look for **DeepSeek analysis** in the result. Then use **Back to my month → Explain this month → Explain my month** to review your own month.
 
-Budget Map sends DeepSeek a small set of predefined budget patterns. Exact amounts, dates, names and notes stay in Budget Map.
+Budget Map sends DeepSeek a small set of predefined budget patterns. Exact amounts, dates, names and notes stay in Budget Map. Budget Map calculates the spending stress test and three-month headroom locally when there is enough data.
 
 ## Customize Budget Map
 

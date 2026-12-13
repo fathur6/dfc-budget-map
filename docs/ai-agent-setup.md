@@ -96,7 +96,7 @@ and NEXT_PUBLIC_ variables. Once saved, redeploy to apply the setting.
 
 Confirm I want to make a billed demo request, then sign in to my production
 app and use Overview → Explain this month → Try with demo data. Check for
-Prioritized by DeepSeek and report whether the test worked. Use fictional data
+DeepSeek analysis and report whether the test worked. Use fictional data
 for verification. If the test fails, help me check the environment selection,
 redeployment and DeepSeek account status without revealing the key.
 ```

@@ -55,3 +55,45 @@ export const demoInsightFacts = [
   { type: 'moved_to_later_month', month: '2026-11', destination: '2026-12', amount: 189500 },
   { type: 'upcoming_shortfall', month: '2026-12', amount: 193099 },
 ]
+
+export const insightSignals = Object.freeze({
+  spending_unconfirmed: 'Spending for the selected month or the next visible month is unconfirmed. A fall in entered spending may be incomplete data.',
+  unpaid_commitments: 'Some commitments allocated to the selected month are unpaid.',
+  spending_sensitive_surplus: 'The next month has a surplus before loans, but that surplus disappears if spending returns to this month’s entered level.',
+  three_month_headroom: 'Each of the next three visible months has positive projected headroom before loan proceeds. These are estimates based on entered figures.',
+  saving_streak: 'Budget Map records positive net deposits into Savings Jars in each of the three completed months before the selected month. This is evidence of a habit, not a measure of emergency-fund adequacy.',
+})
+
+export function validInsightSignals(signals) {
+  return Array.isArray(signals) && signals.length <= Object.keys(insightSignals).length
+    && new Set(signals).size === signals.length
+    && signals.every(signal => typeof signal === 'string' && Object.hasOwn(insightSignals, signal))
+}
+
+export const insightNarrativeFields = ['diagnosis', 'nextStep', 'outlook']
+
+export function validInsightNarrative(narrative) {
+  return narrative != null && insightNarrativeFields.every(field => {
+    const value = narrative[field]
+    return typeof value === 'string' && value.trim().length > 0 && value.length <= 800 && !/\p{N}/u.test(value)
+  })
+}
+
+export function monthlyInsightContext(summaries, selectedIndex, savingStreak) {
+  const selected = summaries[selectedIndex]
+  const next = summaries[selectedIndex + 1]
+  const nextThree = summaries.slice(selectedIndex + 1, selectedIndex + 4)
+  const signals = []
+  if (!selected.spendingConfirmed || (next && !next.spendingConfirmed)) signals.push('spending_unconfirmed')
+  if (selected.outstanding > 0) signals.push('unpaid_commitments')
+  if (savingStreak) signals.push('saving_streak')
+
+  const spendingDrop = selected.hasSpending && next?.hasSpending ? selected.spent - next.spent : 0
+  const stressBalance = spendingDrop > 0 && next.beforeLoans != null ? next.beforeLoans - spendingDrop : null
+  if (next?.beforeLoans > 0 && stressBalance != null && stressBalance <= 0) signals.push('spending_sensitive_surplus')
+
+  const threeMonthHeadroom = nextThree.length === 3 && nextThree.every(summary => summary.hasSpending && summary.beforeLoans > 0)
+    ? nextThree.reduce((sum, summary) => sum + summary.beforeLoans, 0) : null
+  if (threeMonthHeadroom != null) signals.push('three_month_headroom')
+  return { signals, stressBalance, threeMonthHeadroom }
+}
