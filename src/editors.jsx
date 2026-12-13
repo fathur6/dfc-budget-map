@@ -471,7 +471,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
           </label>}
         </div>
         <div className="spending-conversion-preview">
-          <p>{t("Commitment Map keeps paid, overdue, partially paid and rescheduled instalments.")}</p>
+          <p>{t("Commitment Map keeps overdue, partially paid and rescheduled instalments, and payments recorded there.")}</p>
           <p>{t("Monthly Spending keeps the billing frequency and last month.")}</p>
         </div>
       </>}
