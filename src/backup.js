@@ -70,6 +70,7 @@ export function readBackup(text) {
       && (item.spendingSourceFrom === undefined || (item.spendingSourceId && validMonth(item.spendingSourceFrom)))
       && (item.scheduleFrom === undefined || validDate(item.scheduleFrom))
       && (item.spendingTransferFrom === undefined || validMonth(item.spendingTransferFrom))
+      && (item.spendingTargetId === undefined || validId(item.spendingTargetId))
       && (item.provisional === undefined || typeof item.provisional === 'boolean'))
     || !validateItems(budget.categories, item => (item.category === undefined || spendingCategories.includes(item.category))
       && (item.spendingSchedule === undefined || (validSchedule(item.spendingSchedule)

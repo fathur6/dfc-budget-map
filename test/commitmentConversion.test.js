@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readBackup } from '../src/backup.js'
 import { categoryMonth, emptyBudget, installment, monthSummary, paymentKey } from '../src/budget.js'
-import { commitmentSpendingPlan, convertCommitmentToSpending } from '../src/commitmentConversion.js'
+import { commitmentSpendingPlan, convertCommitmentToSpending, editCommitmentSpendingTransfer } from '../src/commitmentConversion.js'
 import { convertSpendingToCommitment } from '../src/spendingConversion.js'
 import { commitmentChecklist, spendingChecklist } from '../src/transfers.js'
 
@@ -85,4 +85,36 @@ test('retains original payments and derived spending when later moving a spendin
   }
   assert.deepEqual(again.categories, [])
   assert.equal(again.payments[paymentKey(future.id, '2027-02')].paidDate, today)
+})
+
+test('edits a legacy transfer beyond the visible months in either direction without duplicating cash flow', () => {
+  const original = { ...emptyBudget(), income: 100000, commitments: [{ ...item, end: '' }],
+    payments: {
+      'subscription:2027-01': { status: 'paid', paymentMonth: '2026-11', paidDate: today, amount: 5600 },
+      'subscription:2027-02': { amount: 6250 },
+    } }
+  const far = convert(original, '2028-12')
+  delete far.commitments[0].spendingTargetId
+  const early = editCommitmentSpendingTransfer(far, { itemId: item.id, start: '2026-12' }, today)
+  const later = editCommitmentSpendingTransfer(early, { itemId: item.id, start: '2027-04' }, today)
+  const id = far.categories[0].id
+  assert.equal(early.categories[0].id, id)
+  assert.equal(later.categories[0].start, '2027-04')
+  assert.equal(later.payments['subscription:2027-02'].amount, 6250)
+  assert.equal(later.payments['subscription:2027-01'].paidDate, today)
+  for (const month of ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2028-12']) {
+    assert.equal(monthSummary(early, month, today).balance, monthSummary(far, month, today).balance, month)
+    assert.equal(monthSummary(later, month, today).balance, monthSummary(early, month, today).balance, month)
+  }
+  assert.deepEqual(readBackup(JSON.stringify({ format: 'dfc-budget-map', version: 1, budget: later })), later)
+})
+
+test('preserves a spending transfer already marked complete when editing the month', () => {
+  const converted = convert({ ...emptyBudget(), commitments: [item] }, '2026-12')
+  const key = paymentKey(converted.categories[0].id, '2027-01')
+  converted.spending[key] = { spent: 5600, transferred: true }
+  assert.throws(() => editCommitmentSpendingTransfer(converted, { itemId: item.id, start: '2027-02' }, today),
+    /keeps recorded spending/)
+  const revised = editCommitmentSpendingTransfer(converted, { itemId: item.id, start: '2027-01' }, today)
+  assert.deepEqual(revised.spending[key], converted.spending[key])
 })

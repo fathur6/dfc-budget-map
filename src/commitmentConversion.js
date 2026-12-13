@@ -1,4 +1,4 @@
-import { active, addMonths, commitmentIsDue, installment, paymentKey, spendingCategories, validMonth } from './budget.js'
+import { active, addMonths, commitmentIsDue, dueDate, installment, paymentKey, spendingCategories, spendingReviewKey, categoryMonth, validMonth } from './budget.js'
 
 export function commitmentSpendingPlan(data, item, today) {
   const months = []
@@ -58,8 +58,85 @@ export function convertCommitmentToSpending(data, { itemId, start, category }, t
 
   const commitments = data.commitments.flatMap(source => {
     if (source.id !== itemId) return [source]
-    return item.start < start || hasRetainedEntry ? [{ ...item, spendingTransferFrom: start }] : []
+    return item.start < start || hasRetainedEntry ? [{ ...item, spendingTransferFrom: start, spendingTargetId: id }] : []
   })
   const categories = [...data.categories, { id, name: item.name, category, start, end: item.end, spendingSchedule }]
   return { ...data, commitments, categories, payments, spending }
+}
+
+export function linkedSpendingTransfer(data, item) {
+  if (!item.spendingTransferFrom) return null
+  const matches = data.categories.filter(category => category.spendingSchedule?.budgetFrom === item.spendingTransferFrom
+    && (item.spendingTargetId ? category.id === item.spendingTargetId : category.name === item.name))
+  return matches.length === 1 ? matches[0] : null
+}
+
+export function spendingTransferEditRange(data, item, target, today) {
+  const cutoff = item.spendingTransferFrom
+  const first = commitmentSpendingPlan(data, { ...item, spendingTransferFrom: undefined }, today)[0]
+  const min = first && first < cutoff ? first : cutoff
+  let max = target.end || '2100-12'
+  for (let month = target.start; month < max; month = addMonths(month, 1)) {
+    const entry = categoryMonth(data, target, month)
+    const reviewed = data.spendingConfirmations?.[month]
+    if ((entry.spent != null && dueDate(month, target.spendingSchedule.day) < today)
+      || entry.transferred || (reviewed && reviewed === spendingReviewKey(data, month))) {
+      max = month > cutoff ? month : cutoff
+      break
+    }
+  }
+  return { min, max }
+}
+
+export function editCommitmentSpendingTransfer(data, { itemId, start }, today) {
+  const item = data.commitments.find(source => source.id === itemId)
+  const target = item && linkedSpendingTransfer(data, item)
+  if (!target) throw new Error('The linked spending item could not be identified.')
+  const cutoff = item.spendingTransferFrom
+  const { min, max } = spendingTransferEditRange(data, item, target, today)
+  if (!validMonth(start) || start < min || start > max) {
+    throw new Error('Choose a month that keeps recorded spending in place.')
+  }
+
+  const schedule = target.spendingSchedule
+  const payments = { ...data.payments }
+  const spending = { ...data.spending }
+  const original = { ...item, spendingTransferFrom: undefined }
+  const movable = new Set(commitmentSpendingPlan(data, original, today))
+  for (let month = start < cutoff ? start : cutoff; month < (start > cutoff ? start : cutoff); month = addMonths(month, 1)) {
+    const paymentId = paymentKey(itemId, month)
+    const spendingId = paymentKey(target.id, month)
+    const existing = payments[paymentId]
+    const originalDue = commitmentIsDue(original, month)
+    if (start < cutoff) {
+      const entry = installment(data, original, month, today)
+      const amount = movable.has(month) ? entry.amount : null
+      if (amount !== (commitmentIsDue(schedule, month) ? schedule.amount : null)) spending[spendingId] = { spent: amount }
+      if (amount != null) delete payments[paymentId]
+      else if (entry) payments[paymentId] = { ...existing, oneOff: true, amount: entry.amount, day: existing?.day ?? item.day }
+    } else {
+      const amount = categoryMonth(data, target, month)?.spent ?? null
+      if (existing && amount > 0) throw new Error('A commitment entry already exists for a month being moved. Review it before transferring.')
+      if (!existing && (amount != null || originalDue)) {
+        payments[paymentId] = { amount: amount ?? 0, ...(!originalDue && { oneOff: true }) }
+      }
+      delete spending[spendingId]
+    }
+  }
+
+  // Preserve any gap the user created by editing the spending item's first month.
+  if (start < cutoff) {
+    for (let month = cutoff; month < target.start; month = addMonths(month, 1)) {
+      if (commitmentIsDue(schedule, month)) spending[paymentKey(target.id, month)] = { spent: null }
+    }
+  }
+  const targetStart = start < cutoff || start > target.start ? start : target.start
+  return {
+    ...data, payments, spending,
+    commitments: data.commitments.map(source => source.id === itemId
+      ? { ...source, spendingTransferFrom: start, spendingTargetId: target.id } : source),
+    categories: data.categories.map(source => source.id === target.id
+      ? { ...source, start: targetStart,
+        spendingSchedule: { ...schedule, budgetFrom: start } } : source),
+  }
 }

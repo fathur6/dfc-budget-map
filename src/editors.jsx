@@ -5,7 +5,7 @@ import { active, addMonths, categoryMonth, commitmentCategories, dateLabel, dueD
 import { readBackup } from './backup.js'
 import { allocationRows } from './transfers.js'
 import { convertSpendingToCommitment, isSpendingHistory, spendingConversionPlan } from './spendingConversion.js'
-import { commitmentSpendingPlan, convertCommitmentToSpending } from './commitmentConversion.js'
+import { commitmentSpendingPlan, convertCommitmentToSpending, editCommitmentSpendingTransfer, linkedSpendingTransfer, spendingTransferEditRange } from './commitmentConversion.js'
 import { SpendingItemTrend } from './SpendingItemTrend.jsx'
 
 export const statuses = {
@@ -83,9 +83,12 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
   const converting = type === 'convert-spending'
   const convertingToSpending = type === 'convert-commitment'
   const movableMonths = item && (type === 'commitment' || convertingToSpending) ? commitmentSpendingPlan(data, item, today) : []
-  const firstMove = movableMonths[0]
-  const lastMove = movableMonths.at(-1)
-  const [moveStart, setMoveStart] = useState(firstMove)
+  const spendingTarget = item && (type === 'commitment' || convertingToSpending) ? linkedSpendingTransfer(data, item) : null
+  const editingTransfer = convertingToSpending && spendingTarget
+  const editRange = editingTransfer ? spendingTransferEditRange(data, item, spendingTarget, today) : null
+  const firstMove = editRange?.min ?? movableMonths[0]
+  const lastMove = editRange?.max ?? movableMonths.at(-1)
+  const [moveStart, setMoveStart] = useState(editingTransfer ? item.spendingTransferFrom : firstMove)
   const moveInRange = firstMove && validMonth(moveStart) && moveStart >= firstMove && moveStart <= lastMove
   const conversion = item && (type === 'category' || converting) ? spendingConversionPlan(data, item, today) : null
   const [transferMode, setTransferMode] = useState(conversion?.currentAvailable ? 'current' : 'first')
@@ -146,7 +149,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
     income: t('Income for ') + monthLabel(month, 'long'), commitment: t(item ? 'Edit commitment' : 'Add commitment'),
     payment: entry ? item?.name : t('Add payment for ') + item?.name,
     category: t(item ? 'Edit spending item' : 'Add spending item'),
-    'convert-spending': t('Transfer as commitment'), 'convert-commitment': t('Transfer as spending'),
+    'convert-spending': t('Transfer as commitment'), 'convert-commitment': t(editingTransfer ? 'Edit spending transfer' : 'Transfer as spending'),
     spending: item?.name, 'copy-spending': t('Copy spending value?'), import: t('Import a budget'), reset: t('Start a fresh budget'),
   }
   const allocationMonth = editor.allocationMonth ?? month
@@ -204,7 +207,8 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
     setBusy(true)
     try {
       if (convertingToSpending) {
-        await save(convertCommitmentToSpending(data, {
+        const transfer = editingTransfer ? editCommitmentSpendingTransfer : convertCommitmentToSpending
+        await save(transfer(data, {
           itemId: item.id, start: readMonth(get('start')), category: get('spendingCategory'),
         }, today))
         return
@@ -277,7 +281,8 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
               ...(yearly && { frequency: billingFrequency }),
               ...(item?.spendingSourceId && { spendingSourceId: item.spendingSourceId, spendingSourceFrom: item.spendingSourceFrom ?? item.start }),
               ...(item?.scheduleFrom && { scheduleFrom: item.scheduleFrom }),
-              ...(item?.spendingTransferFrom && { spendingTransferFrom: item.spendingTransferFrom }) }
+              ...(item?.spendingTransferFrom && { spendingTransferFrom: item.spendingTransferFrom }),
+              ...(item?.spendingTargetId && { spendingTargetId: item.spendingTargetId }) }
             : { ...common, ...(get('spendingCategory') && { category: get('spendingCategory') }),
               ...(item?.spendingSchedule && { spendingSchedule: item.spendingSchedule }) }
           if (type === 'category' && item) {
@@ -432,6 +437,9 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
             : <p className="muted form-note">{item.spendingTransferFrom
               ? t("Spending takes over from {month}.", { month: monthLabel(item.spendingTransferFrom, 'long') })
               : t("There are no upcoming instalments to transfer.")}</p>}
+          {spendingTarget && <button type="button" className="button secondary" disabled={busy}
+            onClick={() => open({ type: 'convert-commitment', item })}>{t("Edit spending transfer")} <ArrowRight size={15} aria-hidden="true" /></button>}
+          {item.spendingTransferFrom && !spendingTarget && <p className="muted form-note">{t("The linked spending item could not be identified.")}</p>}
         </details>}
         {type === 'category' && item && <details className="spending-advanced">
           <summary>{t("Advanced")}</summary>
@@ -442,15 +450,17 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
         </details>}
       </>}
       {convertingToSpending && <>
-        <p className="form-note">{t("Move upcoming instalments for {item} to Monthly Spending.", { item: item.name })}</p>
+        <p className="form-note">{editingTransfer
+          ? t("Change when Monthly Spending takes over for {item}.", { item: item.name })
+          : t("Move upcoming instalments for {item} to Monthly Spending.", { item: item.name })}</p>
         <div className="form-grid">
           <MonthField label={t("Start month")} name="start" value={moveStart} min={firstMove} max={lastMove}
             onInput={event => setMoveStart(event.currentTarget.value)} />
-          <label className="field"><span>{t("Spending category")}</span>
+          {!editingTransfer && <label className="field"><span>{t("Spending category")}</span>
             <select name="spendingCategory" defaultValue={spendingCategories.includes(item.category) ? item.category : 'Other'}>
               {spendingCategories.map(category => <option key={category} value={category}>{t(category)}</option>)}
             </select>
-          </label>
+          </label>}
         </div>
         <div className="spending-conversion-preview">
           <p>{t("Commitment Map keeps paid, overdue, partially paid and rescheduled instalments.")}</p>
@@ -576,7 +586,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
           : <button type="button" onClick={() => setConfirm(true)} disabled={busy} className="button danger">{t("Delete")}</button>)}
         <div className="spacer" />
         <button type="button" className="button secondary" disabled={busy} onClick={close}>{t("Cancel")}</button>
-        <button type="submit" className="button primary" disabled={busy || (converting && !transferInRange) || (convertingToSpending && !moveInRange)} data-initial-focus={copying && editor.month ? "" : undefined}>{busy ? t("Saving…") : copying ? t("Copy value") : converting ? t("Transfer as commitment") : convertingToSpending ? t("Transfer as spending") : type === 'reset' ? t("Start fresh") : type === 'import' ? t("Import and replace") : t("Save changes")}</button>
+        <button type="submit" className="button primary" disabled={busy || (converting && !transferInRange) || (convertingToSpending && !moveInRange)} data-initial-focus={copying && editor.month ? "" : undefined}>{busy ? t("Saving…") : copying ? t("Copy value") : converting ? t("Transfer as commitment") : convertingToSpending ? t(editingTransfer ? "Save changes" : "Transfer as spending") : type === 'reset' ? t("Start fresh") : type === 'import' ? t("Import and replace") : t("Save changes")}</button>
       </footer>
     </form>
   return <Modal title={trend ? item.name : titles[type]} close={close} busy={busy} className={trend ? 'spending-item-modal' : ''}>
