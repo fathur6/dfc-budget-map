@@ -1,23 +1,41 @@
 import { active, addMonths, commitmentIsDue, dueDate, installment, paymentKey, spendingCategories, spendingReviewKey, categoryMonth, validMonth } from './budget.js'
 
+function canMoveInstalment(entry, month, today) {
+  if (!entry) return false
+  if (month === today.slice(0, 7) && (entry.spendingTransferred || entry.status === 'recorded')) return true
+  return entry.status === 'scheduled' && entry.due >= today && !entry.partial
+    && (!entry.paymentMonth || entry.paymentMonth === month)
+}
+
 export function commitmentSpendingPlan(data, item, today) {
   const months = []
   if (item.spendingTransferFrom) return months
   const current = today.slice(0, 7)
   const last = item.end || '2100-12'
+  if (item.start > current && canMoveInstalment(installment(data, item, current, today), current, today)) months.push(current)
   for (let month = item.start > current ? item.start : current; month <= last; month = addMonths(month, 1)) {
     const entry = installment(data, item, month, today)
-    if (entry && entry.status === 'scheduled' && entry.due >= today && !entry.partial
-      && (!entry.paymentMonth || entry.paymentMonth === month)) months.push(month)
+    if (canMoveInstalment(entry, month, today)) months.push(month)
   }
   return months
+}
+
+function earliestTransferMonth(data, item, today, months) {
+  const current = today.slice(0, 7)
+  return months.length && active(item, current) && installment(data, item, current, today)
+    ? current : months[0]
+}
+
+export function commitmentSpendingRange(data, item, today) {
+  const months = commitmentSpendingPlan(data, item, today)
+  return { min: earliestTransferMonth(data, item, today, months), max: months.at(-1) }
 }
 
 export function convertCommitmentToSpending(data, { itemId, start, category }, today) {
   const item = data.commitments.find(source => source.id === itemId)
   if (!item) throw new Error('This commitment is no longer available.')
   const months = commitmentSpendingPlan(data, item, today)
-  if (!months.length || !validMonth(start) || start < months[0] || start > months.at(-1)) {
+  if (!months.length || !validMonth(start) || start < earliestTransferMonth(data, item, today, months) || start > months.at(-1)) {
     throw new Error('Choose a start month with an upcoming instalment to transfer.')
   }
   if (!spendingCategories.includes(category)) throw new Error('Choose a spending category.')
@@ -33,10 +51,15 @@ export function convertCommitmentToSpending(data, { itemId, start, category }, t
   const spending = { ...data.spending }
   let hasRetainedEntry = false
 
-  for (const [key, payment] of Object.entries(data.payments)) {
+  const current = today.slice(0, 7)
+  const currentKey = paymentKey(itemId, current)
+  const sourcePayments = Object.keys(data.payments).filter(key => key.startsWith(itemId + ':'))
+  if (start === current && !data.payments[currentKey]) sourcePayments.push(currentKey)
+  for (const key of sourcePayments) {
+    const payment = data.payments[key] ?? {}
     const [owner, month] = key.split(':')
     if (owner !== itemId) continue
-    if (month < start || !active(item, month)) {
+    if (month < start || (!active(item, month) && !eligible.has(month))) {
       hasRetainedEntry = true
       continue
     }
@@ -45,7 +68,9 @@ export function convertCommitmentToSpending(data, { itemId, start, category }, t
     const scheduled = commitmentIsDue(item, month)
     const entry = installment(data, item, month, today)
     if (eligible.has(month)) {
-      if (!scheduled || entry.amount !== amount) spending[spendingKey] = { spent: entry.amount }
+      if (!scheduled || entry.amount !== amount || entry.spendingTransferred || entry.status === 'recorded') {
+        spending[spendingKey] = { spent: entry.amount, ...(entry.spendingTransferred && { transferred: true }) }
+      }
       delete payments[key]
     } else if (entry) {
       payments[key] = { ...payment, amount: entry.amount, day: payment.day ?? day, oneOff: true }
@@ -73,7 +98,7 @@ export function linkedSpendingTransfer(data, item) {
 
 export function spendingTransferEditRange(data, item, target, today) {
   const cutoff = item.spendingTransferFrom
-  const first = commitmentSpendingPlan(data, { ...item, spendingTransferFrom: undefined }, today)[0]
+  const { min: first } = commitmentSpendingRange(data, { ...item, spendingTransferFrom: undefined }, today)
   const min = first && first < cutoff ? first : cutoff
   let max = target.end || '2100-12'
   for (let month = target.start; month < max; month = addMonths(month, 1)) {
@@ -111,7 +136,10 @@ export function editCommitmentSpendingTransfer(data, { itemId, start }, today) {
     if (start < cutoff) {
       const entry = installment(data, original, month, today)
       const amount = movable.has(month) ? entry.amount : null
-      if (amount !== (commitmentIsDue(schedule, month) ? schedule.amount : null)) spending[spendingId] = { spent: amount }
+      if (amount !== (commitmentIsDue(schedule, month) ? schedule.amount : null)
+        || (amount != null && (entry.spendingTransferred || entry.status === 'recorded'))) {
+        spending[spendingId] = { spent: amount, ...(amount != null && entry.spendingTransferred && { transferred: true }) }
+      }
       if (amount != null) delete payments[paymentId]
       else if (entry) payments[paymentId] = { ...existing, oneOff: true, amount: entry.amount, day: existing?.day ?? item.day }
     } else {

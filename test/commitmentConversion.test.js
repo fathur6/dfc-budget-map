@@ -24,7 +24,7 @@ test('moves only regular upcoming instalments and keeps cash flow and arrears in
     },
   }
   assert.deepEqual(commitmentSpendingPlan(budget, item, today), ['2026-12', '2027-02', '2027-04'])
-  assert.throws(() => convert(budget, '2026-11'), /upcoming instalment/)
+  assert.throws(() => convert(budget, '2026-10'), /upcoming instalment/)
   const converted = convert(budget, '2026-12')
   const [spending] = converted.categories
   const [history] = converted.commitments
@@ -117,4 +117,33 @@ test('preserves a spending transfer already marked complete when editing the mon
     /keeps recorded spending/)
   const revised = editCommitmentSpendingTransfer(converted, { itemId: item.id, start: '2027-01' }, today)
   assert.deepEqual(revised.spending[key], converted.spending[key])
+})
+
+test('moves a current-month payment sourced from spending back as transferred without losing its amount', () => {
+  const source = { id: 'cloud', name: 'Cloud', category: 'Subscriptions', start: '2026-10', end: '' }
+  const initial = { ...emptyBudget(), income: 100000, categories: [source],
+    spending: { 'cloud:2026-10': { spent: 5000, transferred: true }, 'cloud:2026-11': { spent: 5000, transferred: true } } }
+  const asCommitment = convertSpendingToCommitment(initial, {
+    itemId: source.id, start: '2026-11', amount: 5000, day: 15, category: 'Subscriptions',
+  }, today)
+  const [commitment] = asCommitment.commitments
+  const restored = convertCommitmentToSpending(asCommitment, {
+    itemId: commitment.id, start: '2026-11', category: 'Subscriptions',
+  }, today)
+  assert.deepEqual(restored.commitments, [])
+  assert.equal(restored.categories.length, 2)
+  assert.equal(spendingChecklist(restored, '2026-11')[0].transferred, true)
+  for (const month of ['2026-10', '2026-11', '2026-12']) {
+    assert.equal(monthSummary(restored, month, today).balance, monthSummary(asCommitment, month, today).balance)
+  }
+})
+
+test('permits a current-month start while retaining an overdue current instalment without an explicit payment record', () => {
+  const original = { ...emptyBudget(), income: 100000, commitments: [item] }
+  const converted = convert(original, '2026-11')
+  assert.equal(categoryMonth(converted, converted.categories[0], '2026-11').spent, null)
+  assert.equal(installment(converted, converted.commitments[0], '2026-11', today).status, 'missed')
+  for (const month of ['2026-11', '2026-12']) {
+    assert.equal(monthSummary(converted, month, today).balance, monthSummary(original, month, today).balance)
+  }
 })

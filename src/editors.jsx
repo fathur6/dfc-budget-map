@@ -5,7 +5,7 @@ import { active, addMonths, categoryMonth, commitmentCategories, dateLabel, dueD
 import { readBackup } from './backup.js'
 import { allocationRows } from './transfers.js'
 import { convertSpendingToCommitment, isSpendingHistory, spendingConversionPlan } from './spendingConversion.js'
-import { commitmentSpendingPlan, convertCommitmentToSpending, editCommitmentSpendingTransfer, linkedSpendingTransfer, spendingTransferEditRange } from './commitmentConversion.js'
+import { commitmentSpendingRange, convertCommitmentToSpending, editCommitmentSpendingTransfer, linkedSpendingTransfer, spendingTransferEditRange } from './commitmentConversion.js'
 import { SpendingItemTrend } from './SpendingItemTrend.jsx'
 
 export const statuses = {
@@ -78,16 +78,17 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
+  const [confirmCurrentTransfer, setConfirmCurrentTransfer] = useState(false)
   const { type, item } = editor
   const data = snapshot.budget
   const converting = type === 'convert-spending'
   const convertingToSpending = type === 'convert-commitment'
-  const movableMonths = item && (type === 'commitment' || convertingToSpending) ? commitmentSpendingPlan(data, item, today) : []
+  const moveRange = item && (type === 'commitment' || convertingToSpending) ? commitmentSpendingRange(data, item, today) : null
   const spendingTarget = item && (type === 'commitment' || convertingToSpending) ? linkedSpendingTransfer(data, item) : null
   const editingTransfer = convertingToSpending && spendingTarget
   const editRange = editingTransfer ? spendingTransferEditRange(data, item, spendingTarget, today) : null
-  const firstMove = editRange?.min ?? movableMonths[0]
-  const lastMove = editRange?.max ?? movableMonths.at(-1)
+  const firstMove = editRange?.min ?? moveRange?.min
+  const lastMove = editRange?.max ?? moveRange?.max
   const [moveStart, setMoveStart] = useState(editingTransfer ? item.spendingTransferFrom : firstMove)
   const moveInRange = firstMove && validMonth(moveStart) && moveStart >= firstMove && moveStart <= lastMove
   const conversion = item && (type === 'category' || converting) ? spendingConversionPlan(data, item, today) : null
@@ -202,6 +203,13 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const get = name => String(form.get(name) ?? '')
+    const start = convertingToSpending ? get('start') : transferMode === 'custom' ? get('start') : transferStart
+    if ((converting || convertingToSpending) && start === today.slice(0, 7)
+      && !(confirmCurrentTransfer && event.nativeEvent.submitter?.value === 'confirm-current-transfer')) {
+      setError('')
+      setConfirmCurrentTransfer(true)
+      return
+    }
     const next = structuredClone(data)
     setError('')
     setBusy(true)
@@ -365,7 +373,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
     }
   }
   const trend = type === 'category' && item && editor.trendMonths
-  const form = <form className="editor" onSubmit={submit}>
+  const form = <form className="editor" onSubmit={submit} onChange={() => setConfirmCurrentTransfer(false)}>
       {type === 'income' && <>
         <MoneyField label={t("Default monthly take-home income")} name="income" value={data.income} required={false} placeholder={t("Enter income")} />
         <MoneyField label={t("Base income override (optional)")} name="override" value={data.incomeByMonth[month]} required={false} placeholder={t("Use default")} />
@@ -574,6 +582,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
         <label className="field"><span>{t("Budget backup file")}</span><input name="backup" type="file" accept="application/json,.json" required /></label>
       </>}
       {type === 'reset' && <p className="muted form-note">{t("This replaces the demo and any changes made to it in this browser with an empty budget.")}</p>}
+      {confirmCurrentTransfer && <p className="form-note" role="alert">{t("Are you sure you want to transfer this item starting this month ({month})?", { month: monthLabel(today.slice(0, 7), 'long') })}</p>}
       {error && <div className="form-error" role="alert">{t(error)} <button type="button" className="link-button" onClick={reload}>{t("Reload saved budget")}</button></div>}
       {confirm && <p className="form-error" role="status">{t("Delete this")} {type === 'category' ? t("spending item") : type} {t("and all its monthly entries?")}</p>}
       <footer className="modal-actions">
@@ -586,7 +595,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
           : <button type="button" onClick={() => setConfirm(true)} disabled={busy} className="button danger">{t("Delete")}</button>)}
         <div className="spacer" />
         <button type="button" className="button secondary" disabled={busy} onClick={close}>{t("Cancel")}</button>
-        <button type="submit" className="button primary" disabled={busy || (converting && !transferInRange) || (convertingToSpending && !moveInRange)} data-initial-focus={copying && editor.month ? "" : undefined}>{busy ? t("Saving…") : copying ? t("Copy value") : converting ? t("Transfer as commitment") : convertingToSpending ? t(editingTransfer ? "Save changes" : "Transfer as spending") : type === 'reset' ? t("Start fresh") : type === 'import' ? t("Import and replace") : t("Save changes")}</button>
+        <button type="submit" value={confirmCurrentTransfer ? "confirm-current-transfer" : undefined} className="button primary" disabled={busy || (converting && !transferInRange) || (convertingToSpending && !moveInRange)} data-initial-focus={copying && editor.month ? "" : undefined}>{busy ? t("Saving…") : confirmCurrentTransfer ? t("Confirm transfer") : copying ? t("Copy value") : converting ? t("Transfer as commitment") : convertingToSpending ? t(editingTransfer ? "Save changes" : "Transfer as spending") : type === 'reset' ? t("Start fresh") : type === 'import' ? t("Import and replace") : t("Save changes")}</button>
       </footer>
     </form>
   return <Modal title={trend ? item.name : titles[type]} close={close} busy={busy} className={trend ? 'spending-item-modal' : ''}>

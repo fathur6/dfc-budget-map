@@ -553,6 +553,8 @@ const messages = {
   "Total spending": ["Jumlah perbelanjaan", "Total pengeluaran", "ค่าใช้จ่ายรวม"],
   "Total spent this month": ["Jumlah perbelanjaan bulan ini", "Total pengeluaran bulan ini", "ยอดค่าใช้จ่ายเดือนนี้"],
   "Transfer": ["Pindah", "Transfer", "โอน"],
+  "Are you sure you want to transfer this item starting this month ({month})?": ["Adakah anda pasti mahu pindahkan item ini bermula bulan ini ({month})?", "Anda yakin ingin memindahkan item ini mulai bulan ini ({month})?", "คุณแน่ใจหรือไม่ว่าต้องการย้ายรายการนี้ตั้งแต่เดือนนี้ ({month})?"],
+  "Confirm transfer": ["Sahkan pindahan", "Konfirmasi pemindahan", "ยืนยันการย้าย"],
   "Edit spending transfer": ["Edit pindahan perbelanjaan", "Edit transfer pengeluaran", "แก้ไขการย้ายค่าใช้จ่าย"],
   "Change when Monthly Spending takes over for {item}.": ["Ubah bulan mula pindahan {item} ke Perbelanjaan Bulanan.", "Ubah bulan mulai perpindahan {item} ke Pengeluaran Bulanan.", "เปลี่ยนเดือนที่ย้าย {item} ไปยังค่าใช้จ่ายรายเดือน"],
   "The linked spending item could not be identified.": ["Item perbelanjaan yang dipautkan tidak dapat dikenal pasti.", "Item pengeluaran yang ditautkan tidak dapat ditemukan.", "ไม่พบรายการค่าใช้จ่ายที่เชื่อมโยง"],
