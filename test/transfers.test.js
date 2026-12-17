@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readBackup } from '../src/backup.js'
 import { emptyBudget, installment, monthSummary, outstandingBefore, salaryChecklistMonth } from '../src/budget.js'
-import { allocationRows, checklistProgress, commitmentChecklist, isOutstandingArrears, markCommitmentPaid, recordAllocatedPayment, spendingChecklist, splitPayment } from '../src/transfers.js'
+import { allocationRows, checklistProgress, commitmentChecklist, isOutstandingArrears, markCommitmentPaid, markCommitmentUnpaid, recordAllocatedPayment, spendingChecklist, splitPayment } from '../src/transfers.js'
 
 const today = '2026-11-24'
 const november = '2026-11'
@@ -253,4 +253,34 @@ test('spending progress counts entered amounts and updates after undoing a trans
   rows[0].transferred = false
   assert.equal(progress().completedAmount, 0)
   assert.equal(progress().remaining, 200000)
+})
+
+test('marks a migrated paid instalment unpaid without dropping the one-off or changing another month', () => {
+  const item = { id: 'subscription', name: 'Subscription', category: 'Subscriptions',
+    start: '2027-01', end: '', frequency: 'yearly', amount: 5000, day: 26 }
+  for (const status of ['recorded', 'paid']) {
+    const previous = { amount: 4300, day: 27, oneOff: true, status, spendingTransferred: true }
+    const budget = { ...emptyBudget(), commitments: [item], payments: {
+      'subscription:2026-11': previous, 'subscription:2026-12': previous,
+    } }
+    const date = '2026-12-18'
+    const next = markCommitmentUnpaid(budget, item, december, date)
+    assert.deepEqual(next.payments['subscription:2026-12'], { amount: 4300, day: 27, oneOff: true })
+    assert.equal(installment(next, item, december, date).status, 'scheduled')
+    assert.equal(monthSummary(next, december, date).outstanding, 4300)
+    assert.deepEqual(next.payments['subscription:2026-11'], previous)
+    assert.deepEqual(readBackup(JSON.stringify({ format: 'dfc-budget-map', version: 1, budget: next })), next)
+    const [row] = commitmentChecklist(next, december, date)
+    assert.equal(installment(markCommitmentPaid(next, row, december, date), item, december, date).status, 'paid')
+  }
+})
+
+test('clears payment dates and allocations for a regular paid instalment marked unpaid', () => {
+  const item = { id: 'regular', name: 'Regular bill', category: 'Utilities', start: december, end: '', day: 26, amount: 5000 }
+  const budget = { ...emptyBudget(), commitments: [item], payments: {
+    'regular:2026-12': { amount: 6000, status: 'paid', paymentMonth: november, paidDate: today, checklistMonth: december },
+  } }
+  const next = markCommitmentUnpaid(budget, item, december, '2026-12-18')
+  assert.deepEqual(next.payments['regular:2026-12'], { amount: 6000 })
+  assert.equal(installment(next, item, december, '2026-12-18').status, 'scheduled')
 })

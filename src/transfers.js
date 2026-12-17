@@ -1,4 +1,18 @@
-import { categoryMonth, commitmentMonths, installment, outstandingBudgetMonth, paymentBudgetMonth, paymentKey, remainingInstallment, validDate } from './budget.js'
+import { categoryMonth, commitmentIsDue, commitmentMonths, installment, outstandingBudgetMonth, paymentBudgetMonth, paymentKey, remainingInstallment, validDate } from './budget.js'
+
+export function markCommitmentUnpaid(data, item, month, today) {
+  const key = paymentKey(item.id, month)
+  const payment = data.payments[key]
+  const entry = installment(data, item, month, today)
+  if (entry?.status !== 'paid') throw new Error('This instalment is no longer marked paid.')
+
+  const pending = {
+    amount: entry.amount,
+    ...(payment.day != null && { day: payment.day }),
+    ...((payment.oneOff || !commitmentIsDue(item, month)) && { oneOff: true }),
+  }
+  return { ...data, payments: { ...data.payments, [key]: pending } }
+}
 
 export function commitmentChecklist(data, month, today) {
   const rows = []

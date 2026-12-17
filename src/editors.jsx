@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRight, Check, Clock3, Plus, ReceiptText, X } from 'lucide-react'
 import { active, addMonths, categoryMonth, commitmentCategories, dateLabel, dueDate, incomeSourceTypes, inputMoney, installment, money, moneyPrefix, monthLabel, parseMoney, paymentKey, remainingInstallment, spendingCategories, validDate, validMonth } from './budget.js'
 import { readBackup } from './backup.js'
-import { allocationRows } from './transfers.js'
+import { allocationRows, markCommitmentUnpaid } from './transfers.js'
 import { convertSpendingToCommitment, isSpendingHistory, spendingConversionPlan } from './spendingConversion.js'
 import { commitmentSpendingRange, convertCommitmentToSpending, editCommitmentSpendingTransfer, linkedSpendingTransfer, spendingTransferEditRange } from './commitmentConversion.js'
 import { SpendingItemTrend } from './SpendingItemTrend.jsx'
@@ -173,6 +173,21 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
     </button>
   </div>
 
+  async function markUnpaid() {
+    setError('')
+    setBusy(true)
+    try {
+      await save(markCommitmentUnpaid(data, item, month, today))
+    } catch (failure) {
+      setError(failure.message || 'The change could not be saved.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const markUnpaidButton = entry?.status === 'paid' && <button type="button" className="button secondary"
+    disabled={busy} onClick={markUnpaid}>{t("Mark as unpaid")}</button>
+
   if (type === 'payment' && entry?.partial?.allocations) {
     const remaining = remainingInstallment(entry)
     return <Modal title={item.name} close={close}>
@@ -193,13 +208,16 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
   }
 
   if (entry?.status === 'recorded' || entry?.spendingTransferred) {
-    return <Modal title={item.name} close={close}>
+    return <Modal title={item.name} close={close} busy={busy}>
       <div className="editor">
         <p className="form-note">{monthLabel(month, 'long')} · <strong>{money(entry.amount)}</strong></p>
         <p className="muted form-note">{entry.spendingTransferred ? t("Paid · From Monthly Spending") : t("Moved from Monthly Spending.")}</p>
         {recordAmountOption}
-        <footer className="modal-actions"><div className="spacer" />
-          <button type="button" className="button secondary" onClick={close}>{t("Done")}</button>
+        {error && <p className="form-error" role="alert">{t(error)}</p>}
+        <footer className="modal-actions">
+          {markUnpaidButton}
+          <div className="spacer" />
+          <button type="button" className="button secondary" disabled={busy} onClick={close}>{t("Done")}</button>
         </footer>
       </div>
     </Modal>
@@ -614,6 +632,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
         {type === 'spending' && spendingAmount != null &&
           <button type="button" className="button secondary" disabled={busy}
             onClick={() => open({ type: 'copy-spending', item, sourceMonth: month })}>{t("Copy to month")}</button>}
+        {markUnpaidButton}
         {type === 'payment' && payment?.oneOff && <button type="submit" value="remove-payment" formNoValidate disabled={busy} className="button danger">{t("Remove monthly entry")}</button>}
         {item && ['commitment', 'category'].includes(type) && (confirm
           ? <button type="submit" value="delete" formNoValidate disabled={busy} className="button danger">{t("Confirm delete")}</button>

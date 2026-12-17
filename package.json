@@ -1,7 +1,7 @@
 {
   "name": "dfc-budget-map",
-  "version": "3.1.8",
-  "buildNumber": 33,
+  "version": "3.1.9",
+  "buildNumber": 34,
   "versionStartBuild": 25,
   "private": true,
   "type": "module",

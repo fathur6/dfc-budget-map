@@ -339,6 +339,8 @@ const messages = {
   "Mark an instalment paid once it is fully settled.": ["Tandakan ansuran sebagai dibayar setelah dilunaskan.", "Tandai cicilan sebagai sudah dibayar setelah lunas.", "ทำเครื่องหมายว่าชำระแล้วเมื่อจ่ายค่างวดครบ"],
   "The previous amount was marked paid. Is the revised amount fully paid?": ["Amaun asal sudah ditanda dibayar. Adakah amaun baharu sudah dibayar penuh?", "Jumlah sebelumnya sudah ditandai dibayar. Apakah jumlah baru sudah dibayar penuh?", "ยอดเดิมถูกทำเครื่องหมายว่าชำระแล้ว ยอดใหม่ชำระครบแล้วหรือไม่"],
   "Save as unpaid": ["Simpan sebagai belum dibayar", "Simpan sebagai belum dibayar", "บันทึกว่ายังไม่ได้ชำระ"],
+  "Mark as unpaid": ["Tandakan sebagai belum dibayar", "Tandai sebagai belum dibayar", "ทำเครื่องหมายว่ายังไม่ได้ชำระ"],
+  "This instalment is no longer marked paid.": ["Ansuran ini sudah tidak ditanda dibayar.", "Angsuran ini sudah tidak ditandai dibayar.", "งวดนี้ไม่ได้ถูกทำเครื่องหมายว่าชำระแล้ว"],
   "Mark as paid": ["Tandakan sebagai dibayar", "Tandai sebagai dibayar", "ทำเครื่องหมายว่าชำระแล้ว"],
   "Use Mark as paid when the full amount has been paid or transferred.": ["Pilih Tandakan sebagai dibayar apabila amaun penuh sudah dibayar atau dipindahkan.", "Pilih Tandai sebagai dibayar setelah seluruh jumlah dibayar atau ditransfer.", "เลือกทำเครื่องหมายว่าชำระแล้วเมื่อชำระหรือโอนครบจำนวน"],
   "Mark paid": ["Tanda dibayar", "Tandai dibayar", "ทำเครื่องหมายว่าชำระแล้ว"],
