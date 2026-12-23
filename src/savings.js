@@ -40,7 +40,7 @@ export function validSavingsJars(jars) {
 }
 
 export function saveSavingsJar(data, jar) {
-  if (!validJar(jar)) throw new Error('Check the jar settings and amounts.')
+  if (!validJar(jar)) throw new Error('Check the pot settings and amounts.')
   const jars = data.savingsJars ?? []
   return { ...data, savingsJars: jars.some(item => item.id === jar.id)
     ? jars.map(item => item.id === jar.id ? jar : item) : [...jars, jar] }
@@ -52,15 +52,15 @@ export function saveSavingsEntry(data, id, entry, today) {
     throw new Error('Enter a positive amount and a date of today or earlier.')
   }
   const exists = jar.entries.some(item => item.id === entry.id)
-  if (jar.archived && !exists) throw new Error('Restore this jar to add a transaction.')
+  if (jar.archived && !exists) throw new Error('Restore this pot to add a transaction.')
   const entries = exists ? jar.entries.map(item => item.id === entry.id ? entry : item) : [...jar.entries, entry]
-  if (!nonnegativeHistory(entries)) throw new Error('This transaction would make the jar balance negative.')
+  if (!nonnegativeHistory(entries)) throw new Error('This transaction would make the pot balance negative.')
   return saveSavingsJar(data, { ...jar, entries })
 }
 
 export function removeSavingsEntry(data, jar, entryId) {
   const entries = jar.entries.filter(entry => entry.id !== entryId)
-  if (!nonnegativeHistory(entries)) throw new Error('Removing this entry would make the jar balance negative.')
+  if (!nonnegativeHistory(entries)) throw new Error('Removing this entry would make the pot balance negative.')
   return saveSavingsJar(data, { ...jar, entries })
 }
 

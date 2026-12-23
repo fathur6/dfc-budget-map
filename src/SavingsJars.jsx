@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Check, Pencil, PiggyBank, Plus } from 'lucide-react'
+import { Check, CookingPot, Pencil, Plus } from 'lucide-react'
 import { dateLabel, money, monthLabel, parseMoney, validDate } from './budget.js'
 import { Modal, MoneyField, MonthField } from './editors.jsx'
 import { t } from './preferences.js'
@@ -14,14 +14,14 @@ export function SavingsJars({ data, month, today, open }) {
   const total = jars.reduce((sum, jar) => sum + savingsBalance(jar, today), 0)
   return <section id="savings-jars" className="savings-page" aria-labelledby="savings-title">
     <header className="page-heading">
-      <div><h1 id="savings-title">{t('Savings Jars')}</h1>
+      <div><h1 id="savings-title">{t('Pots')}</h1>
         <p className="page-description">{t('Set money aside for a goal and track it by bank account.')}</p></div>
-      <button className="button primary" onClick={() => open({ type: 'savings-jar', month })}><Plus size={16} /> {t('Add jar')}</button>
+      <button className="button primary" onClick={() => open({ type: 'savings-jar', month })}><Plus size={16} /> {t('Add pot')}</button>
     </header>
-    {jars.length === 0 ? <div className="panel map-panel savings-empty"><PiggyBank size={24} aria-hidden="true" />
-      <p>{t('Create a jar for a goal such as car insurance, school fees or an emergency fund.')}</p></div>
+    {jars.length === 0 ? <div className="panel map-panel savings-empty"><CookingPot size={24} aria-hidden="true" />
+      <p>{t('Create a pot for a goal such as car insurance, school fees or an emergency fund.')}</p></div>
       : <>
-        <div className="panel savings-total"><span>{t('Total saved across jars')}</span><strong>{money(total)}</strong></div>
+        <div className="panel savings-total"><span>{t('Total saved across pots')}</span><strong>{money(total)}</strong></div>
         <div className="savings-grid">
           {jars.map(jar => {
             const balance = savingsBalance(jar, today)
@@ -29,9 +29,9 @@ export function SavingsJars({ data, month, today, open }) {
             const history = jar.entries.slice().reverse().sort((a, b) => b.date.localeCompare(a.date))
             return <article className="panel savings-card" key={jar.id}>
               <div className="savings-card-heading">
-                <div className="row-icon"><PiggyBank size={17} aria-hidden="true" /></div>
+                <div className="row-icon"><CookingPot size={17} aria-hidden="true" /></div>
                 <div><h2>{jar.name}</h2><p>{accountLabel(jar)}</p></div>
-                <button className="icon-button" aria-label={t('Edit jar settings') + ' · ' + jar.name}
+                <button className="icon-button" aria-label={t('Edit pot settings') + ' · ' + jar.name}
                   onClick={() => open({ type: 'savings-jar', id: jar.id, month })}><Pencil size={16} /></button>
               </div>
               {jar.purpose && <p className="savings-purpose">{jar.purpose}</p>}
@@ -75,7 +75,7 @@ export function SavingsTransfers({ data, month, today, summary, open, disabled }
   const pending = rows.reduce((sum, row) => sum + row.remaining, 0)
   const available = summary.balance == null ? null : summary.balance + flow - pending
   return <section className="panel savings-transfers" aria-labelledby="savings-transfers-title">
-    <div className="panel-heading"><div><div className="section-title"><PiggyBank size={19} />
+    <div className="panel-heading"><div><div className="section-title"><CookingPot size={19} />
       <h2 id="savings-transfers-title">{t('Savings transfers')}</h2></div>
       <p>{t('Confirm deposits after transferring the money in your banking app.')}</p></div>
       <div className="savings-transfer-total"><span>{t('Available after planned savings')}</span>
@@ -108,7 +108,7 @@ export function SavingsEditor({ editor, data, save, close, today, reload }) {
   const settings = editor.type === 'savings-jar'
   const plan = editor.type === 'savings-plan'
   const kind = entry?.type ?? editor.kind
-  const title = settings ? (jar ? 'Edit jar settings' : 'Add jar')
+  const title = settings ? (jar ? 'Edit pot settings' : 'Add pot')
     : plan ? 'Plan amount' : entry ? 'Edit transaction' : kind === 'withdrawal' ? 'Record withdrawal'
       : editor.fromTransfer && editor.amount ? 'Mark transferred' : 'Record deposit'
 
@@ -142,7 +142,7 @@ export function SavingsEditor({ editor, data, save, close, today, reload }) {
           entries: jar?.entries ?? (opening > 0 ? [{ id: crypto.randomUUID(), type: 'opening', amount: opening, date }] : []),
         })
       } else if (plan) {
-        if (!jar || jar.archived) throw new Error('Restore this jar to add a transaction.')
+        if (!jar || jar.archived) throw new Error('Restore this pot to add a transaction.')
         updated = saveSavingsJar(data, { ...jar, plans: { ...jar.plans, [editor.month]: amount('amount') } })
       } else {
         updated = saveSavingsEntry(data, editor.id, {
@@ -165,7 +165,7 @@ export function SavingsEditor({ editor, data, save, close, today, reload }) {
     <form className="editor" onSubmit={submit} aria-busy={busy}>
       {settings ? <>
         <div className="form-grid">
-          <label className="field"><span>{t('Jar name')}</span><input name="name" maxLength={65} defaultValue={jar?.name} required data-initial-focus /></label>
+          <label className="field"><span>{t('Pot name')}</span><input name="name" maxLength={65} defaultValue={jar?.name} required data-initial-focus /></label>
           <MoneyField name="goal" label={t('Savings goal')} value={jar?.goal} />
         </div>
         <label className="field"><span>{t('Purpose (optional)')}</span><input name="purpose" maxLength={180} defaultValue={jar?.purpose} /></label>
@@ -175,7 +175,7 @@ export function SavingsEditor({ editor, data, save, close, today, reload }) {
           <MoneyField name="monthly" label={t('Monthly savings target (optional)')} value={jar?.monthlyAmount} required={false} />
           <MoneyField name="reserve" label={t('Minimum balance to keep (optional)')} value={jar?.reserve} required={false} />
         </div>
-        <label className="savings-checkbox"><input type="checkbox" name="simulator" defaultChecked={jar?.simulatorEnabled} />{t('Allow Simulator to use this jar')}</label>
+        <label className="savings-checkbox"><input type="checkbox" name="simulator" defaultChecked={jar?.simulatorEnabled} />{t('Allow Simulator to use this pot')}</label>
         {!jar && <div className="form-grid">
           <MoneyField name="opening" label={t('Opening balance (optional)')} required={false} />
           {dateField('Opening balance date', today, false)}
@@ -189,9 +189,9 @@ export function SavingsEditor({ editor, data, save, close, today, reload }) {
         </div>}
       </>}
       {error && <div className="form-error" role="alert">{t(error)} <button type="button" className="text-button" onClick={reload}>{t('Reload saved budget')}</button></div>}
-      {removing && <p className="editor-note" role="status">{t('Remove this transaction from the jar history?')}</p>}
+      {removing && <p className="editor-note" role="status">{t('Remove this transaction from the pot history?')}</p>}
       <div className="modal-actions">
-        {settings && jar && <button type="submit" className="button secondary" value="archive" formNoValidate disabled={busy}>{t(jar.archived ? 'Restore jar' : 'Archive jar')}</button>}
+        {settings && jar && <button type="submit" className="button secondary" value="archive" formNoValidate disabled={busy}>{t(jar.archived ? 'Restore pot' : 'Archive pot')}</button>}
         {entry && !removing && <button type="button" className="button secondary" disabled={busy} onClick={() => setRemoving(true)}>{t('Remove transaction')}</button>}
         <button type="button" className="button secondary" disabled={busy} onClick={close}>{t('Cancel')}</button>
         {removing ? <button className="button danger" type="submit" value="remove" formNoValidate disabled={busy}>{t('Remove transaction')}</button>

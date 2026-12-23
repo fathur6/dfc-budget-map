@@ -61,7 +61,7 @@ export const insightSignals = Object.freeze({
   unpaid_commitments: 'Some commitments allocated to the selected month are unpaid.',
   spending_sensitive_surplus: 'The next month has a surplus before loans, but that surplus disappears if spending returns to this month’s entered level.',
   three_month_headroom: 'Each of the next three visible months has positive projected headroom before loan proceeds. These are estimates based on entered figures.',
-  saving_streak: 'Budget Map records positive net deposits into Savings Jars in each of the three completed months before the selected month. This is evidence of a habit, not a measure of emergency-fund adequacy.',
+  saving_streak: 'Budget Map records positive net deposits into Pots in each of the three completed months before the selected month. This is evidence of a habit, not a measure of emergency-fund adequacy.',
 })
 
 export function validInsightSignals(signals) {

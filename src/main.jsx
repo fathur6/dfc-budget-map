@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import {
   Activity, ArrowDownLeft, ArrowRight, CalendarDays, CarFront, Check, ChevronLeft,
   ChevronRight, CircleHelp, CreditCard, Database, Download, ExternalLink, FileUp, FlaskConical, GripVertical, Grid2X2, HeartHandshake, House, KeyRound, Layers3, Lightbulb, LogIn,
-  ListChecks, LogOut, Menu, Pencil, PiggyBank, Plus, Settings2, ShieldCheck, Wallet, Zap,
+  CookingPot, ListChecks, LogOut, Menu, Pencil, Plus, Settings2, ShieldCheck, Wallet, Zap,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
@@ -32,7 +32,7 @@ import './mobile.css'
 
 const nav = [
   ['overview', 'Overview', Grid2X2], ['commitments', 'Commitment map', Layers3],
-  ['spending', 'Monthly spending', Wallet], ['savings-jars', 'Savings Jars', PiggyBank],
+  ['spending', 'Monthly spending', Wallet], ['savings-jars', 'Pots', CookingPot],
   ['simulator', 'Simulator', FlaskConical],
 ]
 const transferPage = ['monthly-transfer', 'Monthly Transfer', ListChecks]
@@ -741,7 +741,7 @@ function App() {
           <span className="app-version">{__APP_VERSION_LABEL__}</span>
         </div>
         <div className="mobile-menu-items">
-          <button type="button" onClick={openSavings}><PiggyBank size={17} /> {t("Savings Jars")}</button>
+          <button type="button" onClick={openSavings}><CookingPot size={17} /> {t("Pots")}</button>
           <button type="button" onClick={openSimulator}><FlaskConical size={17} /> {t("Simulator")}</button>
           {utilityActions.map(([type, label, Icon]) => <button key={type} type="button" onClick={() => setEditor({ type })}>
             <Icon size={17} /> {t(label)}

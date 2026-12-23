@@ -67,14 +67,14 @@ function SavingsSupport({ support }) {
   const additional = after.used - before.used
   return <section className="panel map-panel" aria-labelledby="savings-support-title">
     <div className="panel-heading"><div><h2 id="savings-support-title">{t('Use savings to cover shortfalls')}</h2>
-      <p>{t('Uses confirmed jar balances above their minimums to cover monthly shortfalls up to zero.')}</p></div></div>
+      <p>{t('Uses confirmed pot balances above their minimums to cover monthly shortfalls up to zero.')}</p></div></div>
     <p className="savings-support-summary">{t('{amount} drawn from savings with the new instalment.', { amount: money(after.used) })}
       {additional > 0 && <> {t('{amount} more than before the new instalment.', { amount: money(additional) })}</>}
       {uncovered > 0 && <> <strong className="cash-negative">{t('{amount} in shortfalls remains.', { amount: money(uncovered) })}</strong></>}</p>
-    <div className="scenario-months-scroll" role="region" aria-label={t('Monthly jar withdrawals')} tabIndex={0}>
+    <div className="scenario-months-scroll" role="region" aria-label={t('Monthly pot withdrawals')} tabIndex={0}>
       <table className="scenario-months savings-scenario-table"><thead><tr>
-        <th scope="col">{t('Month')}</th><th scope="col">{t('Shortfall before jar draw')}</th>
-        <th scope="col">{t('Draw from jars')}</th><th scope="col">{t('Shortfall remaining')}</th>
+        <th scope="col">{t('Month')}</th><th scope="col">{t('Shortfall before pot draw')}</th>
+        <th scope="col">{t('Draw from pots')}</th><th scope="col">{t('Shortfall remaining')}</th>
       </tr></thead><tbody>{after.impacts.map(impact => <tr key={impact.month}>
         <th scope="row">{monthLabel(impact.month)}</th><td>{money(-impact.cash)}</td>
         <td>{impact.draws.length ? impact.draws.map(draw => <div key={draw.id}>{draw.name} · {money(draw.amount)}</div>) : money(0)}</td>

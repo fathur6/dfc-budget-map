@@ -51,13 +51,13 @@ You can do all of this in a browser. GitHub keeps your copy of the app, Vercel h
 4. Open **Monthly Transfer** to check off commitment payments and spending transfers after completing them. On a phone, tap **Transfer** in the bottom navigation and switch between the two checklists there.
 5. Use **Data → Export backup** to save a copy. If you already have a browser budget, export it while signed out and import it after signing in to your new app. **Import budget** replaces the budget in the workspace currently open.
 
-## Set up a savings jar
+## Set up a savings pot
 
-1. Open **Savings Jars → Add jar**. On a phone, find **Savings Jars** above **Simulator** in **More options**. Enter the goal, its bank, and an optional label for the account. Add a dated opening balance for money already saved.
-2. In **Monthly Transfer**, find **Savings transfers** below **Cash inflow**. Set the planned amount for the selected budget month, then choose **Mark transferred** after the deposit goes through in your banking app. Record other deposits and withdrawals on the jar itself.
-3. To model a shortfall, turn on **Allow Simulator to use this jar** in its settings and set any amount you want to leave in the jar. The **Simulator** shows hypothetical withdrawals and what remains. Record actual withdrawals from the jar page.
+1. Open **Pots → Add pot**. On a phone, find **Pots** above **Simulator** in **More options**. Enter the goal, its bank, and an optional label for the account. Add a dated opening balance for money already saved.
+2. In **Monthly Transfer**, find **Savings transfers** below **Cash inflow**. Set the planned amount for the selected budget month, then choose **Mark transferred** after the deposit goes through in your banking app. Record other deposits and withdrawals on the pot itself.
+3. To model a shortfall, turn on **Allow Simulator to use this pot** in its settings and set any amount you want to leave in the pot. The **Simulator** shows hypothetical withdrawals and what remains. Record actual withdrawals from the pot page.
 
-Savings transfers move money between your own accounts. **Overview** continues to show income, commitments and spending. **Data → Export backup** includes the jars and their transaction history.
+Savings transfers move money between your own accounts. **Overview** continues to show income, commitments and spending. **Data → Export backup** includes the pots and their transaction history.
 
 ## Enable DeepSeek insights
 
