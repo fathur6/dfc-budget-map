@@ -28,6 +28,9 @@ export function readPreferences() {
         && saved.transactionShortcuts.every(id => typeof id === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(id))
         && new Set(saved.transactionShortcuts).size === 4
         && { transactionShortcuts: saved.transactionShortcuts }),
+      ...(Array.isArray(saved?.transactionShortcutIcons) && saved.transactionShortcutIcons.length === 4
+        && saved.transactionShortcutIcons.every(icon => typeof icon === 'string' && /^[a-z]{1,24}$/.test(icon))
+        && { transactionShortcutIcons: saved.transactionShortcutIcons }),
     }
   } catch {
     return defaults

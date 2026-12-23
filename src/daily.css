@@ -11,14 +11,24 @@
 .daily-details { padding: 6px 0; }
 .daily-details > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
 .daily-details > :not(summary) { margin-top: 7px; }
-.daily-impact,.daily-calculator { display: grid; gap: 5px; border: 1px solid var(--line); padding: 10px; border-radius: 8px; background: var(--canvas); }
-.daily-impact > div,.daily-saved,.daily-calculator-actions { display: flex; gap: 4px 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.daily-impact { display: grid; gap: 5px; border: 1px solid var(--line); padding: 10px; border-radius: 8px; background: var(--canvas); }
+.daily-impact > div,.daily-saved { display: flex; gap: 4px 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .daily-impact strong,.daily-history > li > strong { font: 650 12px var(--mono); }
 .daily-impact span,.daily-history small { font-size: 12px; color: var(--muted); }
-.daily-calculator { gap: 7px; }
-.daily-calculator-input { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: var(--panel); color: inherit; text-align: end; font: 650 18px var(--mono); }
-.daily-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.daily-keys .button { justify-content: center; padding-inline: 4px; }
+.daily-shortcut-setting { display: grid; gap: 7px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.daily-shortcut-setting .field span { display: flex; align-items: center; gap: 5px; }
+.daily-entry-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(135px, .72fr); gap: 8px; align-items: end; }
+.daily-entry-fields input[type="date"] { min-height: 44px; }
+.daily-keypad { display: grid; grid-template-columns: minmax(0, 4fr) minmax(70px, 1.4fr); gap: 8px; }
+.daily-keys,.daily-quick-keys { display: grid; grid-template-rows: repeat(4, minmax(44px, 1fr)); gap: 4px; }
+.daily-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.daily-keys .button { justify-content: center; padding-inline: 4px; font: 650 17px var(--mono); }
+.daily-quick-keys .button { flex-wrap: wrap; justify-content: center; gap: 2px 5px; padding: 3px 4px; font-size: 11px; line-height: 1.15; white-space: normal; }
+.daily-quick-keys .button span { overflow-wrap: anywhere; }
+.daily-quick-keys .button[aria-pressed="true"] { border-color: var(--green); background: color-mix(in srgb, var(--green) 12%, var(--raised)); }
+@media (max-width: 370px) {
+  .daily-entry-fields { grid-template-columns: minmax(0, 1fr); }
+}
 .daily-history { display: grid; gap: 8px; padding: 0; list-style: none; margin-bottom: 0; }
 .daily-history li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-block: 6px; border-bottom: 1px solid var(--line); }
 .daily-history li div { min-width: 0; flex: 1 1 130px; overflow-wrap: anywhere; }

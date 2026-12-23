@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Calculator, CookingPot, Wallet } from 'lucide-react'
+import { Car, Coffee, CookingPot, Fuel, HeartPulse, House, ReceiptText, ShoppingBag, ShoppingBasket, Utensils, Wallet } from 'lucide-react'
 import { categoryMonth, dateLabel, money, moneyPrefix, monthLabel, parseMoney, paymentKey, validMonth } from './budget.js'
 import { defaultTransactionShortcuts, recordDailyTransaction, removeDailyTransaction, transactionHistory, transactionOptions } from './dailyTransactions.js'
 import { Modal } from './editors.jsx'
@@ -8,10 +8,21 @@ import { t } from './preferences.js'
 
 const optionLabel = option => option.group ? t(option.label) : option.label
 const shortcutsFor = preferences => preferences.transactionShortcuts ?? defaultTransactionShortcuts
+const defaultIcons = ['food', 'petrol', 'household', 'groceries']
+const shortcutIcons = {
+  food: ['Food', Utensils], petrol: ['Petrol', Fuel], household: ['Household', House],
+  groceries: ['Groceries', ShoppingBasket], coffee: ['Coffee', Coffee], car: ['Car', Car],
+  health: ['Health', HeartPulse], shopping: ['Shopping', ShoppingBag], bill: ['Bill', ReceiptText],
+}
+const iconsFor = preferences => defaultIcons.map((icon, index) => {
+  const value = preferences.transactionShortcutIcons?.[index]
+  return Object.hasOwn(shortcutIcons, value) ? value : icon
+})
 
 export function DailyTransactionSettings({ data, preferences, change, open }) {
   const options = transactionOptions(data)
   const shortcuts = shortcutsFor(preferences)
+  const icons = iconsFor(preferences)
 
   function setShortcut(index, value) {
     const next = shortcuts.map((id, position) => position === index ? value : id === value ? shortcuts[index] : id)
@@ -29,13 +40,27 @@ export function DailyTransactionSettings({ data, preferences, change, open }) {
       <fieldset className="daily-fieldset">
         <legend>{t('Quick categories')}</legend>
         <div className="form-grid">
-          {shortcuts.map((id, index) => <label className="field" key={index}>
-            <span>{t('Shortcut {number}', { number: index + 1 })}</span>
-            <select value={options.some(option => option.id === id) ? id : defaultTransactionShortcuts[index]}
-              onChange={event => setShortcut(index, event.currentTarget.value)}>
-              {options.map(option => <option key={option.id} value={option.id}>{optionLabel(option)}</option>)}
-            </select>
-          </label>)}
+          {shortcuts.map((id, index) => {
+            const Icon = shortcutIcons[icons[index]][1]
+            return <section className="daily-shortcut-setting" key={index}>
+              <label className="field">
+                <span>{t('Shortcut {number}', { number: index + 1 })}</span>
+                <select value={options.some(option => option.id === id) ? id : defaultTransactionShortcuts[index]}
+                  onChange={event => setShortcut(index, event.currentTarget.value)}>
+                  {options.map(option => <option key={option.id} value={option.id}>{optionLabel(option)}</option>)}
+                </select>
+              </label>
+              <label className="field">
+                <span><Icon size={15} aria-hidden="true" /> {t('Shortcut {number} icon', { number: index + 1 })}</span>
+                <select value={icons[index]} onChange={event => {
+                  const value = event.currentTarget.value
+                  change({ ...preferences, transactionShortcutIcons: icons.map((icon, position) => position === index ? value : icon) })
+                }}>
+                  {Object.entries(shortcutIcons).map(([key, [label]]) => <option key={key} value={key}>{t(label)}</option>)}
+                </select>
+              </label>
+            </section>
+          })}
         </div>
       </fieldset>
       {open && <button className="button secondary" type="button" onClick={open}>{t('Open quick entry')}</button>}
@@ -63,26 +88,19 @@ function calculate(expression) {
   return Number.isSafeInteger(cents) && cents > 0 && cents <= 999999999 ? (cents / 100).toFixed(2) : null
 }
 
-function AmountCalculator({ initial, useAmount }) {
-  const [expression, setExpression] = useState(initial)
-  const result = calculate(expression)
-  return <section className="daily-calculator" aria-label={t('Calculator')} onKeyDown={event => {
-    if (event.key === 'Enter' && event.target.tagName === 'INPUT') {
-      event.preventDefault()
-      if (result) useAmount(result)
-    }
-  }}>
-    <input className="daily-calculator-input" type="text" inputMode="none" value={expression}
-      maxLength={80} aria-label={t('Calculation')} onChange={event => setExpression(event.currentTarget.value)} />
-    <div className="daily-keys">
+function TransactionKeypad({ shortcuts, selected, selectCategory, pressKey }) {
+  return <section className="daily-keypad" aria-label={t('Transaction keypad')}>
+    <div className="daily-keys" role="group" aria-label={t('Calculator')}>
       {['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '⌫', '+'].map(key =>
         <button key={key} type="button" className="button secondary" aria-label={key === '⌫' ? t('Backspace') : undefined}
-          onClick={() => setExpression(current => key === '⌫' ? current.slice(0, -1) : (current + key).slice(0, 80))}>{key}</button>)}
+          onClick={() => pressKey(key)}>{key}</button>)}
     </div>
-    <div className="daily-calculator-actions">
-      <button type="button" className="button secondary" onClick={() => setExpression('')}>{t('Clear')}</button>
-      <button type="button" className="button primary" disabled={!result}
-        onClick={() => useAmount(result)}>{t('Use amount')}{result ? ' · ' + money(parseMoney(result)) : ''}</button>
+    <div className="daily-quick-keys" role="group" aria-label={t('Quick categories')}>
+      {shortcuts.map(({ option, icon }, index) => {
+        const Icon = shortcutIcons[icon][1]
+        return <button key={index} type="button" className="button secondary" aria-pressed={selected === option.id}
+          onClick={() => selectCategory(option.id)}><Icon size={18} aria-hidden="true" /><span>{optionLabel(option)}</span></button>
+      })}
     </div>
   </section>
 }
@@ -92,7 +110,6 @@ export function DailyTransactionEditor({ data, today, viewedMonth, preferences, 
   const [month, setMonth] = useState(today.slice(0, 7))
   const [selected, setSelected] = useState(shortcutsFor(preferences)[0])
   const [value, setValue] = useState('')
-  const [calculator, setCalculator] = useState(false)
   const [usePot, setUsePot] = useState(false)
   const [potId, setPotId] = useState('')
   const [covered, setCovered] = useState(false)
@@ -102,11 +119,16 @@ export function DailyTransactionEditor({ data, today, viewedMonth, preferences, 
   const [last, setLast] = useState(null)
   const [confirmRemove, setConfirmRemove] = useState('')
   const options = transactionOptions(data, month)
-  const shortcuts = [...new Set(shortcutsFor(preferences))].map(id => options.find(option => option.id === id)).filter(Boolean)
-  const category = options.find(option => option.id === selected) ?? shortcuts[0] ?? options[0]
+  const icons = iconsFor(preferences)
+  const shortcuts = shortcutsFor(preferences).map((id, index) => ({
+    option: options.find(option => option.id === id) ?? options[index],
+    icon: icons[index],
+  }))
+  const category = options.find(option => option.id === selected) ?? shortcuts[0].option
   const pots = (data.savingsJars ?? []).filter(pot => !pot.archived)
   const pot = pots.find(pot => pot.id === potId)
-  const amount = parseMoney(value)
+  const calculated = calculate(value)
+  const amount = parseMoney(value) ?? parseMoney(calculated)
   const spending = category.item ? categoryMonth(data, category.item, month) : null
   const allocation = spending?.allocationLeft ?? 0
   const coveredAmount = covered && allocation > 0
@@ -134,7 +156,6 @@ export function DailyTransactionEditor({ data, today, viewedMonth, preferences, 
       setLast({ id: record.id, amount })
       setValue('')
       setNote('')
-      setCalculator(false)
       setCovered(false)
     } catch (failure) {
       setError(failure.message || 'The change could not be saved.')
@@ -165,19 +186,26 @@ export function DailyTransactionEditor({ data, today, viewedMonth, preferences, 
   return <Modal title={t('Add transaction')} close={close} busy={busy} className="daily-modal">
     <form className="editor daily-editor" onSubmit={submit}>
       <fieldset className="daily-fieldset" disabled={busy}>
-        <label className="field" htmlFor="daily-amount"><span>{t('Amount')}</span></label>
-        <div className="daily-amount">
-          <div className="money-input"><span>{moneyPrefix()}</span><input id="daily-amount" inputMode="decimal"
-            value={value} placeholder="0.00" onChange={event => setValue(event.currentTarget.value)} data-initial-focus /></div>
-          <button type="button" className="button secondary" aria-label={t('Calculator')} aria-expanded={calculator}
-            onClick={() => setCalculator(open => !open)}><Calculator size={19} aria-hidden="true" /></button>
+        <div className="daily-entry-fields">
+          <div className="field">
+            <label htmlFor="daily-amount">{t('Amount')}</label>
+            <div className="daily-amount">
+              <div className="money-input"><span>{moneyPrefix()}</span><input id="daily-amount" inputMode="none"
+                value={value} placeholder="0.00" maxLength={80} onChange={event => setValue(event.currentTarget.value)} data-initial-focus /></div>
+              <button type="button" className="button secondary" disabled={!calculated} aria-label={t('Calculate amount')}
+                onClick={() => setValue(calculated)}>=</button>
+            </div>
+          </div>
+          <label className="field"><span>{t('Transaction date')}</span><input type="date" required max={today} value={date}
+            onChange={event => {
+              const next = event.currentTarget.value
+              if (month === date.slice(0, 7) && validMonth(next.slice(0, 7))) setMonth(next.slice(0, 7))
+              setDate(next)
+              setCovered(false)
+            }} /></label>
         </div>
-        {calculator && <AmountCalculator initial={value} useAmount={result => { setValue(result); setCalculator(false) }} />}
-        {!!shortcuts.length && <fieldset className="daily-fieldset">
-          <legend>{t('Quick categories')}</legend>
-          <div className="daily-choices">{shortcuts.map(option => <button key={option.id} className="button secondary"
-            aria-pressed={category.id === option.id} type="button" onClick={() => selectCategory(option.id)}>{optionLabel(option)}</button>)}</div>
-        </fieldset>}
+        <TransactionKeypad shortcuts={shortcuts} selected={category.id} selectCategory={selectCategory}
+          pressKey={key => setValue(current => key === '⌫' ? current.slice(0, -1) : (current + key).slice(0, 80))} />
         <label className="field"><span>{t('All categories')}</span>
           <select value={category.id} onChange={event => selectCategory(event.currentTarget.value)}>
             {options.map(option => <option key={option.id} value={option.id}>{optionLabel(option)}</option>)}
@@ -204,17 +232,9 @@ export function DailyTransactionEditor({ data, today, viewedMonth, preferences, 
           {t('Use existing allocation · {amount} available', { amount: money(allocation) })}
         </label>}
         <details className="daily-details">
-          <summary>{t('Date, budget month and note')}</summary>
-          <div className="form-grid">
-            <label className="field"><span>{t('Transaction date')}</span><input type="date" required max={today} value={date}
-              onChange={event => {
-                const next = event.currentTarget.value
-                if (month === date.slice(0, 7) && validMonth(next.slice(0, 7))) setMonth(next.slice(0, 7))
-                setDate(next)
-              }} /></label>
-            <label className="field"><span>{t('Budget month')}</span><input type="month" required value={month}
-              onChange={event => { setMonth(event.currentTarget.value); setCovered(false) }} /></label>
-          </div>
+          <summary>{t('Budget month and note')}</summary>
+          <label className="field"><span>{t('Budget month')}</span><input type="month" required value={month}
+            onChange={event => { setMonth(event.currentTarget.value); setCovered(false) }} /></label>
           {viewedMonth !== month && <button type="button" className="link-button" onClick={() => { setMonth(viewedMonth); setCovered(false) }}>
             {t('Use {month} budget', { month: monthLabel(viewedMonth, 'long') })}</button>}
           <label className="field"><span>{t('Note (optional)')}</span><input value={note} maxLength={65}
