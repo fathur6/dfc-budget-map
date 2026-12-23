@@ -132,16 +132,17 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
   const key = item && paymentKey(item.id, month)
   const copying = type === 'copy-spending'
   const [targetMonth, setTargetMonth] = useState(editor.month ?? '')
-  const sourceAmount = copying ? categoryMonth(data, item, editor.sourceMonth)?.spent : null
+  const sourceAmount = copying ? categoryMonth(data, item, editor.sourceMonth)?.base : null
   const targetAmount = copying && targetMonth && targetMonth !== editor.sourceMonth
-    ? categoryMonth(data, item, targetMonth)?.spent : null
+    ? categoryMonth(data, item, targetMonth)?.base : null
   const spendingEntry = type === 'spending' ? categoryMonth(data, item, month) : null
-  const spendingAmount = spendingEntry?.spent ?? null
+  const spendingAmount = spendingEntry?.base ?? null
   const [draftSpent, setDraftSpent] = useState(spendingAmount)
   const [confirmSpendingUnpaid, setConfirmSpendingUnpaid] = useState(false)
-  const changedPaidSpending = spendingEntry?.transferred && draftSpent > 0 && draftSpent !== spendingAmount
+  const spendingWasPaid = type === 'spending' && data.spending[key]?.transferred === true
+  const changedPaidSpending = spendingWasPaid && draftSpent > 0 && draftSpent !== spendingAmount
   const canMarkSpendingPaid = type === 'spending' && draftSpent > 0
-    && (!spendingEntry?.transferred || changedPaidSpending)
+    && (!spendingWasPaid || changedPaidSpending)
   const payment = data.payments[key]
   const entry = type === 'payment' ? installment(data, item, month, today) : null
   const oneOff = type === 'payment' && (!entry || payment?.oneOff === true)
@@ -236,7 +237,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
     }
     const spendingAction = event.nativeEvent.submitter?.value
     const revisedSpending = type === 'spending' ? parseMoney(get('spent')) : null
-    if (spendingEntry?.transferred && revisedSpending > 0 && revisedSpending !== spendingAmount
+    if (spendingWasPaid && revisedSpending > 0 && revisedSpending !== spendingAmount
       && spendingAction !== 'mark-spending-paid'
       && !(confirmSpendingUnpaid && spendingAction === 'save-spending-unpaid')) {
       setError('')
@@ -292,7 +293,12 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
         if (isDelete) {
           next[collection] = next[collection].filter(record => record.id !== item.id)
           if (type === 'commitment') next.payments = removeEntries(next.payments, item.id)
-          else next.spending = removeEntries(next.spending, item.id)
+          else {
+            if (Object.entries(data.spending).some(([key, entry]) => key.startsWith(item.id + ':') && entry.daily?.length)) {
+              throw new Error('This spending item has daily transactions. Keep its history or adjust its last month.')
+            }
+            next.spending = removeEntries(next.spending, item.id)
+          }
         } else {
           const annual = type === 'commitment' && yearly
           const renewal = get('renewalDate')
@@ -313,7 +319,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
           const overrides = type === 'commitment' ? data.payments : data.spending
           if (item && Object.entries(overrides).some(([key, entry]) => {
             const [id, month] = key.split(':')
-            if (type === 'category' && entry.spent == null) return false
+            if (type === 'category' && entry.spent == null && !entry.daily?.length) return false
             return id === item.id && !(type === 'commitment' && entry.oneOff) && !active({ start, end }, month)
           })) throw new Error('The schedule must include all months with recorded entries.')
           const common = { id: item?.id ?? crypto.randomUUID(), name: readName(get('name')), start, end }
@@ -329,7 +335,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
           if (type === 'category' && item) {
             for (const [key, entry] of Object.entries(next.spending)) {
               const [owner, month] = key.split(':')
-              if (owner === item.id && entry.spent == null && (!item.spendingSchedule || !active(record, month))) {
+              if (owner === item.id && entry.spent == null && !entry.daily?.length && (!item.spendingSchedule || !active(record, month))) {
                 delete next.spending[key]
               }
             }
@@ -394,12 +400,18 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
         }
         const destinationKey = paymentKey(item.id, destination)
         const spent = copying ? sourceAmount : readAmount(get('spent'), { optional: true })
-        const previous = categoryMonth(data, item, destination)?.spent
+        const previous = categoryMonth(data, item, destination)
+        const daily = data.spending[destinationKey]?.daily
+        if ((spent ?? 0) < (previous?.covered ?? 0)) throw new Error('Keep enough of the allocation to cover its daily transactions.')
+        if ((spent ?? 0) + (previous?.dailyTotal ?? 0) - (previous?.covered ?? 0) > 999999999) {
+          throw new Error('The monthly spending total is too large.')
+        }
+        const nextEntry = { spent, ...(daily?.length && { daily }) }
         if (!copying && spendingAction === 'mark-spending-paid') {
           if (!(spent > 0)) throw new Error('Enter a valid amount with up to two decimal places.')
-          next.spending[destinationKey] = { spent, transferred: true }
-        } else if (spent == null && !item.spendingSchedule) delete next.spending[destinationKey]
-        else if (previous !== spent) next.spending[destinationKey] = { spent }
+          next.spending[destinationKey] = { ...nextEntry, transferred: true }
+        } else if (spent == null && !item.spendingSchedule && !daily?.length) delete next.spending[destinationKey]
+        else if (previous?.base !== spent) next.spending[destinationKey] = nextEntry
       }
       await save(next)
     } catch (failure) {
@@ -601,7 +613,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
       </>}
       {type === 'spending' && <>
         <p className="muted form-note">{monthLabel(month, 'long')}</p>
-        <MoneyField label={t("Total spent this month")} name="spent" value={spendingAmount} required={false}
+        <MoneyField label={t(spendingEntry?.dailyTotal ? "Monthly amount before daily transactions" : "Total spent this month")} name="spent" value={spendingAmount} required={false}
           placeholder={t("Enter monthly total")} onInput={event => {
             setDraftSpent(parseMoney(event.currentTarget.value))
             setConfirmSpendingUnpaid(false)
@@ -609,7 +621,9 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
         {confirmSpendingUnpaid ? <p className="form-note" role="alert">
           {t("The previous amount was marked paid. Is the revised amount fully paid?")}
         </p> : canMarkSpendingPaid && <p className="muted form-note">{t("Use Mark as paid when the full amount has been paid or transferred.")}</p>}
-        {spendingAmount != null && <p className="muted form-note">{t("Clear the amount and save to remove this month’s total.")}</p>}
+        {spendingEntry?.dailyTotal ? <p className="muted form-note">{t("Daily transactions: {amount} · Monthly total: {total}", {
+          amount: money(spendingEntry.dailyTotal), total: money(spendingEntry.spent),
+        })}</p> : spendingAmount != null && <p className="muted form-note">{t("Clear the amount and save to remove this month’s total.")}</p>}
       </>}
       {copying && <>
         <p className="form-note">{t("Copy")} <strong>{money(sourceAmount)}</strong> {t("for")} <strong>{item.name}</strong> {t("from")} {monthLabel(editor.sourceMonth, 'long')}?</p>

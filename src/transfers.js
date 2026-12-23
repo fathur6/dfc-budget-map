@@ -129,9 +129,10 @@ export function recordAllocatedPayment(data, item, month, amount, date, today) {
 export function spendingChecklist(data, month) {
   return data.categories.flatMap(item => {
     const entry = categoryMonth(data, item, month)
-    if (!entry || entry.spent === 0 || (item.spendingSchedule && entry.spent == null)) return []
+    if (!entry || entry.base === 0 || ((item.spendingSchedule || entry.dailyTotal) && entry.base == null)) return []
     const key = paymentKey(item.id, month)
-    return [{ key, item, amount: entry.spent, transferred: entry.transferred }]
+    return [{ key, item, amount: entry.base, transferred: entry.transferred,
+      ...(!entry.transferred && entry.covered > 0 && { remaining: entry.allocationLeft }) }]
   })
 }
 

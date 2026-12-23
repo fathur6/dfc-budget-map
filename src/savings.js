@@ -9,7 +9,9 @@ const ordered = entries => entries.slice().sort((a, b) => a.date.localeCompare(b
 
 function validEntry(entry) {
   return record(entry) && validId(entry.id) && validMoney(entry.amount) && entry.amount > 0
-    && validDate(entry.date) && (entry.type === 'opening'
+    && validDate(entry.date)
+    && (entry.dailyExpense === undefined || (entry.dailyExpense === true && entry.type === 'withdrawal'))
+    && (entry.type === 'opening'
       ? entry.month === undefined
       : ['deposit', 'withdrawal'].includes(entry.type) && validMonth(entry.month))
 }
@@ -51,7 +53,9 @@ export function saveSavingsEntry(data, id, entry, today) {
   if (!jar || !validEntry(entry) || entry.date > today) {
     throw new Error('Enter a positive amount and a date of today or earlier.')
   }
-  const exists = jar.entries.some(item => item.id === entry.id)
+  const existing = jar.entries.find(item => item.id === entry.id)
+  if (existing?.dailyExpense) throw new Error('Manage this payment in Daily Transactions.')
+  const exists = Boolean(existing)
   if (jar.archived && !exists) throw new Error('Restore this pot to add a transaction.')
   const entries = exists ? jar.entries.map(item => item.id === entry.id ? entry : item) : [...jar.entries, entry]
   if (!nonnegativeHistory(entries)) throw new Error('This transaction would make the pot balance negative.')
@@ -59,6 +63,9 @@ export function saveSavingsEntry(data, id, entry, today) {
 }
 
 export function removeSavingsEntry(data, jar, entryId) {
+  if (jar.entries.some(entry => entry.id === entryId && entry.dailyExpense)) {
+    throw new Error('Manage this payment in Daily Transactions.')
+  }
   const entries = jar.entries.filter(entry => entry.id !== entryId)
   if (!nonnegativeHistory(entries)) throw new Error('Removing this entry would make the pot balance negative.')
   return saveSavingsJar(data, { ...jar, entries })
@@ -82,7 +89,7 @@ function confirmedFlows(jars, today) {
   const flows = new Map()
   for (const jar of jars) {
     for (const entry of jar.entries) {
-      if (entry.type === 'opening' || entry.date > today) continue
+      if (entry.type === 'opening' || entry.dailyExpense || entry.date > today) continue
       flows.set(entry.month, (flows.get(entry.month) ?? 0) - amountChange(entry))
     }
   }
@@ -101,7 +108,7 @@ export function projectSavingsSupport(jars, months, today) {
     const balances = eligible.map(jar => ({ id: jar.id, name: jar.name, reserve: jar.reserve,
       balance: savingsBalance(jar, today), used: 0 }))
     const impacts = months.flatMap(month => {
-      const cash = month[key] + (flows.get(month.month) ?? 0)
+      const cash = month[key] + (flows.get(month.month) ?? 0) + (month.potFundedSpending ?? 0)
       if (cash >= 0) return []
       let shortfall = -cash
       const draws = []

@@ -4,6 +4,36 @@ import { validSavingsJars } from './savings.js'
 const validAmount = value => Number.isSafeInteger(value) && value >= 0 && value <= 999999999
 const record = value => value && typeof value === 'object' && !Array.isArray(value)
 const validId = id => typeof id === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(id)
+function validDailyTransactions(budget) {
+  const expenses = (budget.savingsJars ?? []).flatMap(pot => pot.entries
+    .filter(entry => entry.dailyExpense).map(entry => [entry.id, { ...entry, potId: pot.id }]))
+  const potExpenses = new Map(expenses)
+  if (potExpenses.size !== expenses.length) return false
+  const seen = new Set()
+  for (const [key, spending] of Object.entries(budget.spending)) {
+    if (spending.daily === undefined) continue
+    if (!Array.isArray(spending.daily) || !spending.daily.length) return false
+    let covered = 0
+    let extra = 0
+    for (const transaction of spending.daily) {
+      if (!record(transaction) || !validId(transaction.id) || seen.has(transaction.id)
+        || !validDate(transaction.date) || !validAmount(transaction.amount) || !transaction.amount
+        || (transaction.note !== undefined && (typeof transaction.note !== 'string' || transaction.note.length > 65))
+        || (transaction.covered !== undefined && transaction.covered !== true)) return false
+      seen.add(transaction.id)
+      if (transaction.covered) covered += transaction.amount
+      else extra += transaction.amount
+      const expense = potExpenses.get(transaction.id)
+      if (transaction.potId !== undefined || expense) {
+        if (!expense || expense.potId !== transaction.potId || expense.amount !== transaction.amount
+          || expense.date !== transaction.date || expense.month !== key.split(':')[1]) return false
+        potExpenses.delete(transaction.id)
+      }
+    }
+    if (covered > (spending.spent ?? 0) || !validAmount((spending.spent ?? 0) + extra)) return false
+  }
+  return potExpenses.size === 0
+}
 const validDay = value => Number.isInteger(value) && value >= 1 && value <= 31
 const validSchedule = item => record(item) && validMonth(item.start)
   && validAmount(item.amount) && item.amount > 0 && validDay(item.day)
@@ -105,6 +135,7 @@ export function readBackup(text) {
     || (budget.openingCash !== undefined && (!record(budget.openingCash) || !validMonth(budget.openingCash.month)
       || !Number.isSafeInteger(budget.openingCash.amount) || !validAmount(Math.abs(budget.openingCash.amount))))
     || (budget.savingsJars !== undefined && !validSavingsJars(budget.savingsJars))
+    || !validDailyTransactions(budget)
     || (budget.notes !== undefined && (!Array.isArray(budget.notes)
       || !budget.notes.every(note => typeof note === 'string' && note.length <= 1500)))) throw invalidBackup()
   return budget

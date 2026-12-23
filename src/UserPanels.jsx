@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ExternalLink, Send } from 'lucide-react'
 import { Modal } from './editors.jsx'
+import { DailyTransactionSettings } from './DailyTransactions.jsx'
 import { appLocale, currencies, languages, t, timeZoneLabel, timeZones } from './preferences.js'
 
 const guide = 'https://github.com/fathur6/dfc-budget-map/blob/main/docs/getting-started.md'
@@ -73,7 +74,7 @@ export function FeatureRequest({ close, language }) {
   </Modal>
 }
 
-export function Settings({ close, preferences, change, supabase }) {
+export function Settings({ close, preferences, change, supabase, data, openDaily }) {
   const currencyNames = typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames(appLocale(), { type: 'currency', fallback: 'none' })
   const integrations = [
     ['Vercel', 'Hosting and deployment', __APP_SERVICES__.vercel ? 'Hosted' : 'Local preview', '#1-create-your-app-on-vercel'],
@@ -114,6 +115,7 @@ export function Settings({ close, preferences, change, supabase }) {
         <p id="currency-note">{t('Changing currency relabels amounts and keeps their values.')}</p>
         <p id="timezone-note">{t('The time zone sets today’s date, due-date status and the monthly budget cutoff.')}</p>
       </div>
+      <DailyTransactionSettings data={data} preferences={preferences} change={change} open={openDaily} />
       <h3>{t('Integrations')}</h3>
       <ul className="settings-integrations" role="list">
         {integrations.map(([name, description, status, anchor]) => <li key={name}>

@@ -40,6 +40,9 @@ export function convertSpendingToCommitment(data, { itemId, start, amount, day, 
   if (!plan.available || !validMonth(start) || start < item.start || start > plan.latest) {
     throw new Error('Choose an eligible start month for this spending item.')
   }
+  if (plan.entries.some(entry => entry.month >= start && entry.month <= plan.latest && entry.daily?.length)) {
+    throw new Error('Choose a transfer month after the daily transaction history.')
+  }
   const yearly = !plan.linked && frequency === 'yearly'
   const renewalMonth = yearly && validDate(renewalDate) ? renewalDate.slice(0, 7) : undefined
   if (!plan.linked) {
@@ -65,7 +68,7 @@ export function convertSpendingToCommitment(data, { itemId, start, amount, day, 
   const spending = { ...data.spending }
   const payments = { ...data.payments }
   const keepSource = (item.spendingSchedule && item.start < start)
-    || plan.entries.some(entry => entry.month < start && entry.spent != null)
+    || plan.entries.some(entry => entry.month < start && (entry.spent != null || entry.daily?.length))
   const moving = plan.entries.filter(entry => entry.month >= start && entry.month <= plan.latest)
   const historyMonths = new Set(moving.filter(entry => entry.spent != null
     && isSpendingHistory(plan, entry, today, dueDay, renewalMonth)).map(entry => entry.month))

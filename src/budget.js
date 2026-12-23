@@ -138,8 +138,17 @@ export function categoryMonth(data, category, month) {
   if (!active(category, month)) return null
   const entry = data.spending[paymentKey(category.id, month)]
   const schedule = category.spendingSchedule
-  const spent = entry ? entry.spent ?? null : schedule && commitmentIsDue(schedule, month) ? schedule.amount : null
-  return { spent, transferred: entry?.transferred === true }
+  const base = entry ? entry.spent ?? null : schedule && commitmentIsDue(schedule, month) ? schedule.amount : null
+  const daily = entry?.daily ?? []
+  if (!daily.length) return { spent: base, transferred: entry?.transferred === true, base, allocationLeft: base ?? 0 }
+  const covered = daily.reduce((amount, transaction) => amount + (transaction.covered ? transaction.amount : 0), 0)
+  const total = daily.reduce((amount, transaction) => amount + transaction.amount, 0)
+  const potFunded = daily.reduce((amount, transaction) => amount + (transaction.potId ? transaction.amount : 0), 0)
+  return {
+    spent: (base ?? 0) + total - covered, base, dailyTotal: total, covered, potFunded,
+    allocationLeft: (base ?? 0) - covered,
+    transferred: entry?.transferred === true || (base ?? 0) === covered,
+  }
 }
 
 export function spendingItemTrend(data, item, months) {
@@ -178,8 +187,11 @@ export function monthSummary(data, month, today) {
   }))
   const commitments = [...parts.filter(entry => !entry.paymentMonth || entry.paymentMonth === month), ...movedIn]
   const spendingByCategory = new Map()
+  let potFundedSpending = 0
   for (const item of data.categories) {
-    const amount = categoryMonth(data, item, month)?.spent
+    const spending = categoryMonth(data, item, month)
+    const amount = spending?.spent
+    potFundedSpending += spending?.potFunded ?? 0
     if (amount == null) continue
     const category = spendingCategories.includes(item.category) ? item.category : 'Uncategorized'
     spendingByCategory.set(category, (spendingByCategory.get(category) ?? 0) + amount)
@@ -203,7 +215,7 @@ export function monthSummary(data, month, today) {
   const spent = Array.from(spendingByCategory.values()).reduce((total, amount) => total + amount, 0)
   const hasSpending = spendingByCategory.size > 0
   return {
-    income, cashInflow, otherIncome, loanProceeds, committed, paidTotal, scheduledTotal, missedTotal, recordedTotal, spent, hasSpending, spendingByCategory, movedIn, movedOut,
+    income, cashInflow, otherIncome, loanProceeds, committed, paidTotal, scheduledTotal, missedTotal, recordedTotal, spent, hasSpending, spendingByCategory, potFundedSpending, movedIn, movedOut,
     spendingConfirmed: Object.hasOwn(data.spendingConfirmations ?? {}, month)
       && data.spendingConfirmations[month] === spendingReviewKey(data, month),
     beforeLoans: income == null ? null : income - committed - spent,
@@ -243,7 +255,7 @@ export function projectClosingCash(data, months, summaries, today) {
       missingIncome = month
       break
     }
-    cash += summary.balance
+    cash += summary.balance + (summary.potFundedSpending ?? 0)
     if (index >= 0) balances[index] = cash
   }
   return { balances, incomplete, missingIncome }
@@ -343,11 +355,11 @@ export function projectCommitment(data, { start, duration, amount }, today) {
   const arrears = outstandingBefore(data, start, today)
   const months = Array.from({ length: duration }, (_, offset) => {
     const month = addMonths(start, offset)
-    const { income, committed, spent, spendingConfirmed } = monthSummary(data, month, today)
+    const { income, committed, spent, spendingConfirmed, potFundedSpending } = monthSummary(data, month, today)
     const existing = committed + (offset === 0 ? arrears : 0)
     const baseline = income == null ? null : income - existing - spent
     return {
-      month, cashInflow: income, committed: existing, spent, proposed: amount, spendingConfirmed,
+      month, cashInflow: income, committed: existing, spent, proposed: amount, spendingConfirmed, potFundedSpending,
       baseline, balance: baseline == null ? null : baseline - amount,
     }
   })

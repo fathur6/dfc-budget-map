@@ -23,6 +23,11 @@ export function readPreferences() {
       theme: saved?.theme === 'light' ? 'light' : defaults.theme,
       currency: currencies.includes(saved?.currency) ? saved.currency : defaults.currency,
       timeZone: timeZones.includes(saved?.timeZone) ? saved.timeZone : defaults.timeZone,
+      ...(saved?.dailyTransactions === true && { dailyTransactions: true }),
+      ...(Array.isArray(saved?.transactionShortcuts) && saved.transactionShortcuts.length === 4
+        && saved.transactionShortcuts.every(id => typeof id === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(id))
+        && new Set(saved.transactionShortcuts).size === 4
+        && { transactionShortcuts: saved.transactionShortcuts }),
     }
   } catch {
     return defaults

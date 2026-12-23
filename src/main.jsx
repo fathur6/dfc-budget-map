@@ -23,11 +23,13 @@ import { Simulator } from './Simulator.jsx'
 import { MonthlyTransfer } from './MonthlyTransfer.jsx'
 import { SavingsEditor, SavingsJars } from './SavingsJars.jsx'
 import { PaymentAllocation } from './PaymentAllocation.jsx'
+import { DailyTransactionEditor } from './DailyTransactions.jsx'
 import { FeatureRequest, Settings } from './UserPanels.jsx'
 import { applyPreferences, readPreferences, savePreferences, t, timeZoneLabel } from './preferences.js'
 import './styles.css'
 import './light.css'
 import './mobile.css'
+import './daily.css'
 
 
 const nav = [
@@ -452,7 +454,7 @@ function Spending({ data, months, month, current, summaries, chooseMonth, open, 
               ? <button type="button" className={(recorded ? tileClass : 'inactive-tile') + (canDrop ? ' spending-drop-target' : '')}
                 aria-label={recorded ? t("Edit spending for ") + label + ', ' + money(entry.spent) + (entry.transferred ? t(", transferred") : '')
                   : t("Add spending for ") + label}
-                draggable={recorded}
+                draggable={recorded && entry.base != null}
                 onDragStart={recorded ? event => {
                   event.dataTransfer.effectAllowed = 'copy'
                   event.dataTransfer.setData('text/plain', 'Monthly spending')
@@ -543,10 +545,10 @@ function App() {
     setLoaded(null)
     setReload(count => count + 1)
   }
-  async function save(data, demo) {
+  async function save(data, demo, keepEditor = false) {
     const next = await saveBudget(user, snapshot, data ?? emptyBudget(), demo)
     setLoaded({ identity, snapshot: next })
-    setEditor(null)
+    if (!keepEditor) setEditor(null)
     setNotice('Budget saved')
   }
   async function signOut() {
@@ -640,11 +642,15 @@ function App() {
           <span className="brand-icon"><Activity size={20} strokeWidth={2.4} aria-hidden="true" /></span>
           <span>DFC <strong>Budget Map</strong></span>
         </a>
+        {data && preferences.dailyTransactions && <button className="icon-button daily-mobile-trigger"
+          type="button" aria-label={t("Add transaction")} onClick={() => setEditor({ type: 'daily-transaction' })}><Plus size={21} aria-hidden="true" /></button>}
         <button type="button" className="icon-button" aria-label={t("More options")} aria-haspopup="dialog"
           onClick={() => setEditor({ type: 'mobile-menu' })}><Menu size={22} aria-hidden="true" /></button>
       </header> : <header className="topbar">
         <span className="breadcrumb"><PageIcon size={15} /> {t(pageLabel)}</span>
         <div className="workspace-actions">
+          {data && preferences.dailyTransactions && <button type="button" className="button primary"
+            onClick={() => setEditor({ type: 'daily-transaction' })}><Plus size={16} aria-hidden="true" />{t("Add transaction")}</button>}
           <span className={'mode ' + (user ? 'cloud' : '')}><Database size={13} /> {storageStatus}</span>
           {supabase && user !== undefined && (user
             ? <button className="button secondary" onClick={signOut}><LogOut size={15} /> {t("Sign out")}</button>
@@ -819,8 +825,11 @@ function App() {
       editor={editor} data={data} save={save} close={closeEditor} today={today} reload={refresh} />}
     {editor?.type === 'feature-request' && <FeatureRequest close={() => setEditor(null)} language={preferences.language} />}
     {editor?.type === 'settings' && <Settings close={() => setEditor(null)} preferences={preferences} supabase={supabase}
-      change={changePreferences} />}
-    {editor && !['sign-in', 'password', 'help', 'support', 'feature-request', 'settings', 'mobile-menu', 'month', 'commitment-breakdown', 'opening-cash', 'allocate-payment', ...savingsEditors].includes(editor.type) && snapshot && <Editor
+      data={data} openDaily={data ? () => setEditor({ type: 'daily-transaction' }) : undefined} change={changePreferences} />}
+    {editor?.type === 'daily-transaction' && data && <DailyTransactionEditor key={identity}
+      data={data} today={today} viewedMonth={month} preferences={preferences}
+      close={closeEditor} save={next => save(next, undefined, true)} />}
+    {editor && !['sign-in', 'password', 'help', 'support', 'feature-request', 'settings', 'mobile-menu', 'month', 'commitment-breakdown', 'opening-cash', 'allocate-payment', 'daily-transaction', ...savingsEditors].includes(editor.type) && snapshot && <Editor
       key={identity + ':' + editor.type} editor={editor} close={() => setEditor(null)} snapshot={snapshot} month={editor.month ?? month}
       today={today} save={save} reload={refresh} open={setEditor} />}
     {notice && <div className="toast" role="status"><ShieldCheck size={18} /> {t(notice)}</div>}

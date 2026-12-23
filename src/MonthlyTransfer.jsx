@@ -104,7 +104,7 @@ export function MonthlyTransfer({ data, month, today, summary, save, open, compa
     if (row.status !== 'paid' && !firstPending.has(row.item.id)) firstPending.set(row.item.id, row.key)
   }
   const spending = spendingChecklist(data, month)
-  const spendingProgress = checklistProgress(spending, row => row.transferred ? 0 : row.amount)
+  const spendingProgress = checklistProgress(spending, row => row.transferred ? 0 : row.remaining ?? row.amount)
   const regularCommitments = commitments.filter(row => !isArrears(row))
   const spendingRows = compact ? [...spending].sort((a, b) => Number(a.transferred) - Number(b.transferred)) : spending
   if (compact) regularCommitments.sort((a, b) => Number(a.status === 'paid') - Number(b.status === 'paid'))
@@ -252,7 +252,7 @@ export function MonthlyTransfer({ data, month, today, summary, save, open, compa
               onClick={() => open({ type: 'spending', item: row.item, month })} disabled={saving}>{row.item.name}</button>
             {row.item.category && <small>{t(row.item.category)}</small>}
           </div>
-          <strong className="transfer-row-amount">{money(row.amount)}</strong>
+          <strong className="transfer-row-amount">{money(row.remaining ?? row.amount)}</strong>
           {row.amount == null ? <button type="button" className="button secondary" disabled={saving}
             aria-label={t("Set amount for ") + row.item.name} onClick={() => open({ type: 'spending', item: row.item, month })}>{t("Set amount")}</button>
             : <button type="button" className={row.transferred ? 'button transfer-complete' : 'button secondary'}

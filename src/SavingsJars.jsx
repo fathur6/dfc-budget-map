@@ -53,11 +53,11 @@ export function SavingsJars({ data, month, today, open }) {
               </div>}
               <details className="savings-history"><summary>{t('Transaction history')} <small>{history.length}</small></summary>
                 {history.length === 0 ? <p>{t('No transactions yet.')}</p> : <ul>{history.map(entry => <li key={entry.id}>
-                  <div><strong>{t(entryLabels[entry.type])}</strong><small>{dateLabel(entry.date)}
+                  <div><strong>{t(entry.dailyExpense ? "Daily expense" : entryLabels[entry.type])}</strong><small>{dateLabel(entry.date)}
                     {entry.month && ` · ${t('{month} budget', { month: monthLabel(entry.month) })}`}</small></div>
                   <span className={entry.type === 'withdrawal' ? '' : 'savings-positive'}>{money(entry.type === 'withdrawal' ? -entry.amount : entry.amount)}</span>
-                  <button type="button" className="icon-button" aria-label={t('Edit transaction') + ' · ' + dateLabel(entry.date)}
-                    onClick={() => open({ type: 'savings-entry', id: jar.id, entryId: entry.id })}><Pencil size={14} /></button>
+                  {!entry.dailyExpense && <button type="button" className="icon-button" aria-label={t('Edit transaction') + ' · ' + dateLabel(entry.date)}
+                    onClick={() => open({ type: 'savings-entry', id: jar.id, entryId: entry.id })}><Pencil size={14} /></button>}
                 </li>)}</ul>}
               </details>
             </article>
@@ -73,7 +73,7 @@ export function SavingsTransfers({ data, month, today, summary, open, disabled }
   const flow = savingsFlow(jars, month, today)
   if (!rows.length && !flow) return null
   const pending = rows.reduce((sum, row) => sum + row.remaining, 0)
-  const available = summary.balance == null ? null : summary.balance + flow - pending
+  const available = summary.balance == null ? null : summary.balance + (summary.potFundedSpending ?? 0) + flow - pending
   return <section className="panel savings-transfers" aria-labelledby="savings-transfers-title">
     <div className="panel-heading"><div><div className="section-title"><CookingPot size={19} />
       <h2 id="savings-transfers-title">{t('Savings transfers')}</h2></div>

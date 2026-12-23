@@ -104,7 +104,7 @@ export function spendingTransferEditRange(data, item, target, today) {
   for (let month = target.start; month < max; month = addMonths(month, 1)) {
     const entry = categoryMonth(data, target, month)
     const reviewed = data.spendingConfirmations?.[month]
-    if ((entry.spent != null && dueDate(month, target.spendingSchedule.day) < today)
+    if (entry.dailyTotal || (entry.spent != null && dueDate(month, target.spendingSchedule.day) < today)
       || entry.transferred || (reviewed && reviewed === spendingReviewKey(data, month))) {
       max = month > cutoff ? month : cutoff
       break
