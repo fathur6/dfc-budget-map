@@ -1,6 +1,7 @@
+import { Money } from './AmountVisibility.jsx'
 import { t } from './preferences.js'
 import { useState } from 'react'
-import { inputMoney, money, moneyPrefix, monthLabel, parseMoney, spendingReviewKey, validMonth } from './budget.js'
+import { inputMoney, moneyPrefix, monthLabel, parseMoney, spendingReviewKey, validMonth } from './budget.js'
 import { Modal, MonthField } from './editors.jsx'
 
 export function SpendingReview({ data, month, confirmed, save }) {
@@ -86,7 +87,7 @@ export function OpeningCashEditor({ openingCash, month, close, save, data }) {
 export function CashProjectionNote({ opening, projection }) {
   if (!opening) return null
   return <div className="cash-projection-note">
-    <p><strong>{t("Opening cash")}</strong> {money(opening.amount)} {t("at the start of")} {monthLabel(opening.month, 'long')}{t(". Projection follows the budget months.")}</p>
+    <p><strong>{t("Opening cash")}</strong> <Money value={opening.amount} /> {t("at the start of")} {monthLabel(opening.month, 'long')}{t(". Projection follows the budget months.")}</p>
     {projection.incomplete && <p className="forecast-incomplete">{t("First month with unconfirmed spending:")} {monthLabel(projection.incomplete, 'long')}.</p>}
     {projection.missingIncome && <p className="forecast-incomplete">{t("Set income for")} {monthLabel(projection.missingIncome, 'long')} {t("to continue the cash projection.")}</p>}
   </div>

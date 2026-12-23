@@ -1,3 +1,4 @@
+import { AmountMask, Money } from './AmountVisibility.jsx'
 import { t } from './preferences.js'
 import { useRef, useState } from 'react'
 import { Activity, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -79,7 +80,7 @@ export function CashFlowChart({ months, summaries, month, title = 'Six-month cas
         <div className={'cash-plot' + (fitWidth ? ' fit-chart' : '')}
           style={!fitWidth ? { minWidth: months.length * 90 + 'px', width: months.length > 6 ? `calc(${months.length / 6 * 100}% - ${months.length / 6 * 86}px)` : undefined } : undefined}>
           {ticks.map(tick => <div key={tick} className={'cash-axis' + (tick === 0 ? ' zero' : '')}
-            style={{ top: percent(tick) + '%' }} aria-hidden="true"><span>{money(tick).replace(/\.00$/, '')}</span></div>)}
+            style={{ top: percent(tick) + '%' }} aria-hidden="true"><span><AmountMask>{money(tick).replace(/\.00$/, '')}</AmountMask></span></div>)}
           <div className="cash-months" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
             {months.map((value, index) => {
               const { cashInflow, committed, spent, proposed = 0, balance } = summaries[index]
@@ -117,7 +118,7 @@ export function CashFlowChart({ months, summaries, month, title = 'Six-month cas
       <div className="cash-details" aria-live="polite">
         <strong>{monthLabel(selected, 'long')}</strong>
         <dl>{(projected ? [...series.slice(0, -1), { key: 'baseline', label: 'Before new instalment' }, series.at(-1)] : series).map(({ key, label }) => <div key={key}><dt>{t(label)}</dt>
-          <dd className={details[key] < 0 ? 'cash-negative' : undefined}>{money(details[key])}{key === 'balance' && details.balance != null &&
+          <dd className={details[key] < 0 ? 'cash-negative' : undefined}><Money value={details[key]} />{key === 'balance' && details.balance != null &&
             <small> {details.balance < 0 ? t("Deficit") : details.balance > 0 ? t("Surplus") : t("Break-even")}</small>}</dd></div>)}</dl>
       </div>
     </div>

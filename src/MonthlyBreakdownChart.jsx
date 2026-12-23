@@ -1,3 +1,4 @@
+import { AmountMask, Money, amountLabel } from './AmountVisibility.jsx'
 import { t } from './preferences.js'
 import { BarChart3, PieChart, Target } from 'lucide-react'
 import { money, monthLabel } from './budget.js'
@@ -15,7 +16,7 @@ function BreakdownRing({ segments, total, emptyLabel }) {
     : slices[0]?.[tone] ?? 'var(--line)'
 
   return <div className="breakdown-ring" style={{ '--ring-light': gradient('color'), '--ring-dark': gradient('shade') }}>
-    <div><span>{total || !emptyLabel ? t("Total") : emptyLabel}</span><strong>{money(total)}</strong></div>
+    <div><span>{total || !emptyLabel ? t("Total") : emptyLabel}</span><strong><Money value={total} /></strong></div>
   </div>
 }
 
@@ -42,14 +43,14 @@ export function MonthlyBreakdownChart({
         <div className={'breakdown-plot' + (compact ? ' fit-chart' : '')}>
           {[4, 3, 2, 1, 0].map(tick => <div key={tick} className="breakdown-axis"
             style={{ top: (4 - tick) * 25 + '%' }} aria-hidden="true">
-            <span>{money(tick * step).replace(/\.00$/, '')}</span>
+            <span><AmountMask>{money(tick * step).replace(/\.00$/, '')}</AmountMask></span>
           </div>)}
           <div className="breakdown-columns">
             {entries.map(({ month: value, total: amount, amounts }) => {
-              const detail = series.map(({ label }, index) => t(label) + ' ' + money(amounts[index])).join(' · ')
+              const detail = series.map(({ label }, index) => t(label) + ' ' + amountLabel(amounts[index])).join(' · ')
               return <button type="button" className="breakdown-month" key={value}
                 disabled={value < '2000-01' || value > '2100-12'} aria-pressed={value === month}
-                aria-label={[monthLabel(value, 'long'), t("total ") + money(amount), detail].filter(Boolean).join(', ')}
+                aria-label={[monthLabel(value, 'long'), t("total ") + amountLabel(amount), detail].filter(Boolean).join(', ')}
                 title={detail || emptyLabel} onClick={() => chooseMonth(value)}>
                 <span className="breakdown-stack chart-rounded-top" aria-hidden="true"
                   style={{ height: amount / scale * 100 + '%' }}>
@@ -58,7 +59,7 @@ export function MonthlyBreakdownChart({
                     title={t(label) + ' ' + money(amounts[index])} />)}
                 </span>
                 <span className="breakdown-point" style={{ top: (1 - amount / scale) * 100 + '%' }} aria-hidden="true" />
-                <span className="breakdown-month-label" aria-hidden="true">{monthLabel(value, 'short', !compact)}{!compact && <strong>{money(amount)}</strong>}</span>
+                <span className="breakdown-month-label" aria-hidden="true">{monthLabel(value, 'short', !compact)}{!compact && <strong><Money value={amount} /></strong>}</span>
               </button>
             })}
           </div>
@@ -68,7 +69,7 @@ export function MonthlyBreakdownChart({
         </div>
       </div>
       {compact && selected && <div className="mobile-chart-detail" aria-live="polite">
-        <span>{monthLabel(selected.month, 'long')}</span><strong>{money(selected.total)}</strong>
+        <span>{monthLabel(selected.month, 'long')}</span><strong><Money value={selected.total} /></strong>
       </div>}
       <div className="legend breakdown-chart-legend">
         {series.map(({ label, color }) => <span key={label}><i style={{ background: color }} />{t(label)}</span>)}
@@ -86,7 +87,7 @@ export function MonthlyBreakdownChart({
         <dl className="breakdown-highlights">
           {segments.map(({ label, color, amount }) => <div key={label}>
             <dt><i style={{ background: color }} />{t(label)}</dt>
-            <dd><strong style={{ '--series-color': color }}>{total ? (amount / total * 100).toFixed(1) + '%' : '—'}</strong><span>{money(amount)}</span></dd>
+            <dd><strong style={{ '--series-color': color }}>{total ? (amount / total * 100).toFixed(1) + '%' : '—'}</strong><span><Money value={amount} /></span></dd>
           </div>)}
         </dl>
       </section>}

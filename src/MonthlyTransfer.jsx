@@ -1,7 +1,8 @@
+import { Money, amountText, amountLabel } from './AmountVisibility.jsx'
 import { t } from './preferences.js'
 import { useRef, useState } from 'react'
 import { AlertTriangle, ArrowDown, ArrowDownLeft, ArrowLeftRight, Check, CreditCard, Pencil, Wallet } from 'lucide-react'
-import { addMonths, appendIncomeSource, dateLabel, money, monthLabel, parseMoney, todayInZone } from './budget.js'
+import { addMonths, appendIncomeSource, dateLabel, monthLabel, parseMoney, todayInZone } from './budget.js'
 import { MoneyField } from './editors.jsx'
 import { SavingsTransfers } from './SavingsJars.jsx'
 import { checklistProgress, commitmentChecklist, isOutstandingArrears, markCommitmentPaid, spendingChecklist } from './transfers.js'
@@ -42,7 +43,7 @@ function AdditionalIncome({ data, month, saving, update, open }) {
     </form>
     {entries.length > 0 && <ul className="transfer-source-list" aria-label={t("Saved income sources")}>
       {entries.map(({ type, name, amount }, index) => <li key={index}>
-        <span>{t(type)}{name && <small>{name}</small>}</span><strong>{money(amount)}</strong>
+        <span>{t(type)}{name && <small>{name}</small>}</span><strong><Money value={amount} /></strong>
       </li>)}
     </ul>}
   </section>
@@ -52,8 +53,8 @@ function TransferProgress({ title, icon: Icon, progress, done, pending, pendingT
   const { total, completedAmount, remaining, arrears } = progress
   const percentage = total ? Math.round(completedAmount / total * 1000) / 10 : 0
   const displayed = remaining > 0 && percentage === 100 ? 99.9 : percentage
-  const detail = `${done} ${money(completedAmount)}, ${pending.toLowerCase()} ${money(remaining)}`
-    + (arrears > 0 ? ', ' + t('{amount} in arrears', { amount: money(arrears) }) : '')
+  const detail = `${done} ${amountLabel(completedAmount)}, ${pending.toLowerCase()} ${amountLabel(remaining)}`
+    + (arrears > 0 ? ', ' + t('{amount} in arrears', { amount: amountLabel(arrears) }) : '')
   return <div className="transfer-progress-card">
     <div className="transfer-progress-head">
       <h3><Icon size={15} aria-hidden="true" />{title}</h3>
@@ -66,11 +67,11 @@ function TransferProgress({ title, icon: Icon, progress, done, pending, pendingT
       {arrears > 0 && <span className="progress-arrears" style={{ flexGrow: arrears }} />}
     </div>
     <dl className="transfer-progress-values">
-      <div><dt><i className="progress-done" />{done}</dt><dd>{money(completedAmount)}</dd></div>
-      <div><dt><i className={pendingTone} />{pending}</dt><dd>{money(remaining)}</dd></div>
+      <div><dt><i className="progress-done" />{done}</dt><dd><Money value={completedAmount} /></dd></div>
+      <div><dt><i className={pendingTone} />{pending}</dt><dd><Money value={remaining} /></dd></div>
     </dl>
     {arrears > 0 && <button className="transfer-progress-arrears" type="button" onClick={onArrears} aria-controls="transfer-arrears">
-      <i className="progress-arrears" aria-hidden="true" />{t("Includes")} {money(arrears)} {t("in arrears")} <ArrowDown size={12} aria-hidden="true" />
+      <i className="progress-arrears" aria-hidden="true" />{t("Includes")} <Money value={arrears} /> {t("in arrears")} <ArrowDown size={12} aria-hidden="true" />
     </button>}
   </div>
 }
@@ -80,7 +81,7 @@ function Checklist({ id, title, icon: Icon, rows, progress, verb, empty, arrears
   return <section className="panel transfer-checklist" id={'panel-' + id} aria-labelledby={id} hidden={hidden}>
     <div className="panel-heading">
       <div><div className="section-title"><Icon size={18} /><h2 id={id}>{title}</h2></div>
-        <p>{progress.completed} {t("of")} {progress.count} {verb} · {money(progress.remaining)} {t("remaining")}</p>
+        <p>{progress.completed} {t("of")} {progress.count} {verb} · <Money value={progress.remaining} /> {t("remaining")}</p>
       </div>
     </div>
     {arrearsRows.length > 0 && <>{arrearsHeading}{renderRows(arrearsRows, 'transfer-rows transfer-arrears-rows')}</>}
@@ -175,9 +176,9 @@ export function MonthlyTransfer({ data, month, today, summary, save, open, compa
         <div><div className="section-title"><ArrowDownLeft size={19} /><h2 id="transfer-income-title">{t("Cash inflow")}</h2></div>
           {(!compact || editingIncome) && <p>{salaryReceived ? t("Salary received on {date} · {month} budget", { date: dateLabel(salaryReceived), month: monthLabel(month, 'long') })
             : t("Save the take-home salary for {month}.", { month: monthLabel(month, 'long') })}</p>}</div>
-        <div className="transfer-inflow-value" aria-live="polite"><strong>{money(summary.cashInflow ?? (additional || null))}</strong>
+        <div className="transfer-inflow-value" aria-live="polite"><strong><Money value={summary.cashInflow ?? (additional || null)} /></strong>
           {additional > 0 && <small>{summary.cashInflow == null ? t("Recorded inflows · salary unknown")
-            : t("Includes {amount} in other inflows", { amount: money(additional) })}</small>}</div>
+            : amountText("Includes {amount} in other inflows", { amount: <Money value={additional} /> })}</small>}</div>
         {compact && <button type="button" className="icon-button transfer-edit-income" aria-expanded={editingIncome}
           aria-label={t(editingIncome ? "Hide cash inflow editor" : "Edit cash inflow")}
           aria-controls="transfer-cash-inputs" disabled={saving} onClick={() => setEditingIncome(value => !value)}>
@@ -220,7 +221,7 @@ export function MonthlyTransfer({ data, month, today, summary, save, open, compa
         progress={commitmentProgress} verb={t("paid")} empty={t("No commitment payments on this checklist.")} arrearsRows={arrearsRows}
         arrearsHeading={<div className="transfer-arrears-heading">
           <h3 id="transfer-arrears" ref={arrearsHeading} tabIndex={-1}><AlertTriangle size={15} aria-hidden="true" />{t("Outstanding arrears")}</h3>
-          <strong>{money(commitmentProgress.arrears)}</strong>
+          <strong><Money value={commitmentProgress.arrears} /></strong>
         </div>}>
         {row => <>
           <div className="transfer-row-description">
@@ -232,12 +233,12 @@ export function MonthlyTransfer({ data, month, today, summary, save, open, compa
                 : row.paidMonth && row.paidMonth !== month && ' · ' + t('Paid in ') + monthLabel(row.paidMonth)}
             </>}</small>
             {row.remaining > 0 && row.remaining < row.amount && <small>
-              {money(row.amount - row.remaining)} {t("paid ·")} {money(row.remaining)} {t("remaining")}</small>}
+              <Money value={row.amount - row.remaining} /> {t("paid ·")} <Money value={row.remaining} /> {t("remaining")}</small>}
             {firstPending.get(row.item.id) === row.key && row.dueMonth <= month && <button type="button" className="transfer-allocation-link" disabled={saving}
               aria-label={t("Record amount for ") + row.item.name}
               onClick={() => open({ type: 'allocate-payment', item: row.item, month })}>{t("Record amount")}</button>}
           </div>
-          <strong className="transfer-row-amount">{money(row.remaining > 0 ? row.remaining : row.amount)}</strong>
+          <strong className="transfer-row-amount"><Money value={row.remaining > 0 ? row.remaining : row.amount} /></strong>
           {row.status === 'paid' ? <span className="transfer-complete"><Check size={14} /> {t("Paid")}</span>
             : <button type="button" className="button secondary" aria-label={t("Mark {name}, due {date}, paid", { name: row.item.name, date: dateLabel(row.due) })}
               disabled={saving || firstPending.get(row.item.id) !== row.key}
@@ -252,7 +253,7 @@ export function MonthlyTransfer({ data, month, today, summary, save, open, compa
               onClick={() => open({ type: 'spending', item: row.item, month })} disabled={saving}>{row.item.name}</button>
             {row.item.category && <small>{t(row.item.category)}</small>}
           </div>
-          <strong className="transfer-row-amount">{money(row.remaining ?? row.amount)}</strong>
+          <strong className="transfer-row-amount"><Money value={row.remaining ?? row.amount} /></strong>
           {row.amount == null ? <button type="button" className="button secondary" disabled={saving}
             aria-label={t("Set amount for ") + row.item.name} onClick={() => open({ type: 'spending', item: row.item, month })}>{t("Set amount")}</button>
             : <button type="button" className={row.transferred ? 'button transfer-complete' : 'button secondary'}

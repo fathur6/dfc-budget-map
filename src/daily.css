@@ -14,7 +14,7 @@
 .daily-impact { display: grid; gap: 5px; border: 1px solid var(--line); padding: 10px; border-radius: 8px; background: var(--canvas); }
 .daily-impact > div,.daily-saved { display: flex; gap: 4px 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .daily-impact strong,.daily-history > li > strong { font: 650 12px var(--mono); }
-.daily-impact span,.daily-history small { font-size: 12px; color: var(--muted); }
+.daily-impact span:not(.amount-mask),.daily-history small { font-size: 12px; color: var(--muted); }
 .daily-shortcut-setting { display: grid; gap: 7px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
 .daily-shortcut-setting .field span { display: flex; align-items: center; gap: 5px; }
 .daily-entry-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(135px, .72fr); gap: 8px; align-items: end; }

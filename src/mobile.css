@@ -60,13 +60,14 @@
   .page-heading { gap: 10px; margin-bottom: 15px; }
   #page-title { font-size: clamp(24px, 7vw, 32px); line-height: 1.13; }
   .month-controls {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    flex-wrap: wrap;
     width: 100%;
     flex: 1 0 100%;
     padding-bottom: 0;
   }
   .month-controls .this-month { display: inline-flex; }
+  .month-display-controls .display-toggle { width: 44px; }
+  .month-controls .month-switcher { flex: 1 0 147px; }
   .month-switcher .choose-month { flex: 1; min-width: 0; padding-inline: 4px; text-align: center; }
   .month-switcher .choose-month svg { display: none; }
   .month-switcher button { min-width: 44px; min-height: 44px; }
@@ -139,7 +140,7 @@
     height: 180px;
     margin: 20px 0 26px 60px;
   }
-  .fit-chart :is(.cash-axis, .breakdown-axis) span { right: calc(100% + 4px); font-size: 8px; }
+  .fit-chart :is(.cash-axis, .breakdown-axis) > span { right: calc(100% + 4px); font-size: 8px; }
   .fit-chart :is(.cash-month-label, .breakdown-month-label) { font-size: 9px; }
   .mobile-chart-detail {
     display: flex;

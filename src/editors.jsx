@@ -1,7 +1,8 @@
+import { Money, amountText } from './AmountVisibility.jsx'
 import { t } from './preferences.js'
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRight, Check, Clock3, Plus, ReceiptText, X } from 'lucide-react'
-import { active, addMonths, categoryMonth, commitmentCategories, dateLabel, dueDate, incomeSourceTypes, inputMoney, installment, money, moneyPrefix, monthLabel, parseMoney, paymentKey, remainingInstallment, spendingCategories, validDate, validMonth } from './budget.js'
+import { active, addMonths, categoryMonth, commitmentCategories, dateLabel, dueDate, incomeSourceTypes, inputMoney, installment, moneyPrefix, monthLabel, parseMoney, paymentKey, remainingInstallment, spendingCategories, validDate, validMonth } from './budget.js'
 import { readBackup } from './backup.js'
 import { allocationRows, markCommitmentUnpaid } from './transfers.js'
 import { convertSpendingToCommitment, isSpendingHistory, spendingConversionPlan } from './spendingConversion.js'
@@ -167,7 +168,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
   const paidUsesAllocation = oldest && entry && remainingInstallment(entry) > 0
   const openAllocation = initialAmount => open({ type: 'allocate-payment', item, month: allocationMonth, initialAmount })
   const recordAmountOption = allocationBalance > 0 && <div className="payment-record-option">
-    <div><strong>{monthLabel(allocationMonth, 'long')} {t("budget ·")} {money(allocationBalance)} {t("outstanding")}</strong>
+    <div><strong>{monthLabel(allocationMonth, 'long')} {t("budget ·")} <Money value={allocationBalance} /> {t("outstanding")}</strong>
       <p>{t("Apply the payment to the oldest outstanding instalment first.")}</p></div>
     <button type="button" className="button primary" disabled={busy} data-initial-focus
       onClick={() => openAllocation()}>{t("Record amount")} <ArrowRight size={15} aria-hidden="true" />
@@ -193,12 +194,12 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
     const remaining = remainingInstallment(entry)
     return <Modal title={item.name} close={close}>
       <div className="editor">
-        <p className="muted form-note">{monthLabel(month, 'long')} {t("instalment ·")} {money(entry.amount - remaining)} {t("paid ·")} {money(remaining)} {t("remaining")}</p>
+        <p className="muted form-note">{monthLabel(month, 'long')} {t("instalment ·")} <Money value={entry.amount - remaining} /> {t("paid ·")} <Money value={remaining} /> {t("remaining")}</p>
         {recordAmountOption}
         <dl className="transfer-breakdown">
-          {entry.partial.paid > 0 && <div><dt>{t("Previously recorded")}</dt><dd>{money(entry.partial.paid)}</dd></div>}
+          {entry.partial.paid > 0 && <div><dt>{t("Previously recorded")}</dt><dd><Money value={entry.partial.paid} /></dd></div>}
           {entry.partial.allocations.map((payment, index) => <div key={index}>
-            <dt>{dateLabel(payment.date)}<small>{monthLabel(payment.month)} {t("budget")}</small></dt><dd>{money(payment.amount)}</dd>
+            <dt>{dateLabel(payment.date)}<small>{monthLabel(payment.month)} {t("budget")}</small></dt><dd><Money value={payment.amount} /></dd>
           </div>)}
         </dl>
         <footer className="modal-actions"><div className="spacer" />
@@ -211,7 +212,7 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
   if (entry?.status === 'recorded' || entry?.spendingTransferred) {
     return <Modal title={item.name} close={close} busy={busy}>
       <div className="editor">
-        <p className="form-note">{monthLabel(month, 'long')} · <strong>{money(entry.amount)}</strong></p>
+        <p className="form-note">{monthLabel(month, 'long')} · <strong><Money value={entry.amount} /></strong></p>
         <p className="muted form-note">{entry.spendingTransferred ? t("Paid · From Monthly Spending") : t("Moved from Monthly Spending.")}</p>
         {recordAmountOption}
         {error && <p className="form-error" role="alert">{t(error)}</p>}
@@ -621,18 +622,18 @@ export function Editor({ editor, close, snapshot, month, today, save, reload, op
         {confirmSpendingUnpaid ? <p className="form-note" role="alert">
           {t("The previous amount was marked paid. Is the revised amount fully paid?")}
         </p> : canMarkSpendingPaid && <p className="muted form-note">{t("Use Mark as paid when the full amount has been paid or transferred.")}</p>}
-        {spendingEntry?.dailyTotal ? <p className="muted form-note">{t("Daily transactions: {amount} · Monthly total: {total}", {
-          amount: money(spendingEntry.dailyTotal), total: money(spendingEntry.spent),
+        {spendingEntry?.dailyTotal ? <p className="muted form-note">{amountText("Daily transactions: {amount} · Monthly total: {total}", {
+          amount: <Money value={spendingEntry.dailyTotal} />, total: <Money value={spendingEntry.spent} />,
         })}</p> : spendingAmount != null && <p className="muted form-note">{t("Clear the amount and save to remove this month’s total.")}</p>}
       </>}
       {copying && <>
-        <p className="form-note">{t("Copy")} <strong>{money(sourceAmount)}</strong> {t("for")} <strong>{item.name}</strong> {t("from")} {monthLabel(editor.sourceMonth, 'long')}?</p>
+        <p className="form-note">{t("Copy")} <strong><Money value={sourceAmount} /></strong> {t("for")} <strong>{item.name}</strong> {t("from")} {monthLabel(editor.sourceMonth, 'long')}?</p>
         {editor.month ? <p className="form-note">{t("Destination")} <strong>{monthLabel(editor.month, 'long')}</strong></p>
           : <label className="field"><span>{t("Copy to month")}</span>
             <input type="month" name="targetMonth" min={item.start} max={item.end || '2100-12'}
               pattern={monthPattern} placeholder="YYYY-MM" required onInput={event => setTargetMonth(event.currentTarget.value)} />
           </label>}
-        {targetAmount != null && <p className="form-note">{t("This will replace the destination amount of")} <strong>{money(targetAmount)}</strong>.</p>}
+        {targetAmount != null && <p className="form-note">{t("This will replace the destination amount of")} <strong><Money value={targetAmount} /></strong>.</p>}
       </>}
       {type === 'import' && <>
         <p className="muted form-note">{t("Import replaces the budget in this workspace. Export the existing budget first if you want to keep a copy.")}</p>

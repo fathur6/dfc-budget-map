@@ -1,6 +1,7 @@
+import { Money, amountText, amountLabel } from './AmountVisibility.jsx'
 import { useRef, useState } from 'react'
 import { Check, CookingPot, Pencil, Plus } from 'lucide-react'
-import { dateLabel, money, monthLabel, parseMoney, validDate } from './budget.js'
+import { dateLabel, monthLabel, parseMoney, validDate } from './budget.js'
 import { Modal, MoneyField, MonthField } from './editors.jsx'
 import { t } from './preferences.js'
 import { removeSavingsEntry, saveSavingsEntry, saveSavingsJar, savingsBalance, savingsFlow, savingsTransferRows } from './savings.js'
@@ -9,19 +10,22 @@ import './savings.css'
 const entryLabels = { opening: 'Opening balance', deposit: 'Deposit', withdrawal: 'Withdrawal' }
 const accountLabel = jar => [jar.bank, jar.account].filter(Boolean).join(' · ')
 
-export function SavingsJars({ data, month, today, open }) {
+export function SavingsJars({ data, month, today, open, displayControls }) {
   const jars = data.savingsJars ?? []
   const total = jars.reduce((sum, jar) => sum + savingsBalance(jar, today), 0)
   return <section id="savings-jars" className="savings-page" aria-labelledby="savings-title">
     <header className="page-heading">
       <div><h1 id="savings-title">{t('Pots')}</h1>
         <p className="page-description">{t('Set money aside for a goal and track it by bank account.')}</p></div>
-      <button className="button primary" onClick={() => open({ type: 'savings-jar', month })}><Plus size={16} /> {t('Add pot')}</button>
+      <div className="month-display-controls">
+        {displayControls}
+        <button className="button primary" onClick={() => open({ type: 'savings-jar', month })}><Plus size={16} /> {t('Add pot')}</button>
+      </div>
     </header>
     {jars.length === 0 ? <div className="panel map-panel savings-empty"><CookingPot size={24} aria-hidden="true" />
       <p>{t('Create a pot for a goal such as car insurance, school fees or an emergency fund.')}</p></div>
       : <>
-        <div className="panel savings-total"><span>{t('Total saved across pots')}</span><strong>{money(total)}</strong></div>
+        <div className="panel savings-total"><span>{t('Total saved across pots')}</span><strong><Money value={total} /></strong></div>
         <div className="savings-grid">
           {jars.map(jar => {
             const balance = savingsBalance(jar, today)
@@ -35,15 +39,15 @@ export function SavingsJars({ data, month, today, open }) {
                   onClick={() => open({ type: 'savings-jar', id: jar.id, month })}><Pencil size={16} /></button>
               </div>
               {jar.purpose && <p className="savings-purpose">{jar.purpose}</p>}
-              <div className="savings-goal"><strong>{money(balance)}</strong>
-                <span>{t('of {amount} goal', { amount: money(jar.goal) })}</span></div>
+              <div className="savings-goal"><strong><Money value={balance} /></strong>
+                <span>{amountText('of {amount} goal', { amount: <Money value={jar.goal} /> })}</span></div>
               <div className="savings-progress" role="progressbar" aria-label={jar.name + ' · ' + t('Savings goal')}
                 aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(percent)}
-                aria-valuetext={t('{saved} of {goal} saved', { saved: money(balance), goal: money(jar.goal) })}>
+                aria-valuetext={t('{saved} of {goal} saved', { saved: amountLabel(balance), goal: amountLabel(jar.goal) })}>
                 <span style={{ width: `${percent}%` }} />
               </div>
               <div className="savings-meta">
-                <span>{balance >= jar.goal ? t('Goal reached') : t('{amount} to goal', { amount: money(jar.goal - balance) })}</span>
+                <span>{balance >= jar.goal ? t('Goal reached') : amountText('{amount} to goal', { amount: <Money value={jar.goal - balance} /> })}</span>
                 {(jar.archived || jar.simulatorEnabled) && <span>{t(jar.archived ? 'Archived' : 'Available in Simulator')}</span>}
               </div>
               {!jar.archived && <div className="savings-actions">
@@ -55,7 +59,7 @@ export function SavingsJars({ data, month, today, open }) {
                 {history.length === 0 ? <p>{t('No transactions yet.')}</p> : <ul>{history.map(entry => <li key={entry.id}>
                   <div><strong>{t(entry.dailyExpense ? "Daily expense" : entryLabels[entry.type])}</strong><small>{dateLabel(entry.date)}
                     {entry.month && ` · ${t('{month} budget', { month: monthLabel(entry.month) })}`}</small></div>
-                  <span className={entry.type === 'withdrawal' ? '' : 'savings-positive'}>{money(entry.type === 'withdrawal' ? -entry.amount : entry.amount)}</span>
+                  <span className={entry.type === 'withdrawal' ? '' : 'savings-positive'}><Money value={entry.type === 'withdrawal' ? -entry.amount : entry.amount} /></span>
                   {!entry.dailyExpense && <button type="button" className="icon-button" aria-label={t('Edit transaction') + ' · ' + dateLabel(entry.date)}
                     onClick={() => open({ type: 'savings-entry', id: jar.id, entryId: entry.id })}><Pencil size={14} /></button>}
                 </li>)}</ul>}
@@ -79,13 +83,13 @@ export function SavingsTransfers({ data, month, today, summary, open, disabled }
       <h2 id="savings-transfers-title">{t('Savings transfers')}</h2></div>
       <p>{t('Confirm deposits after transferring the money in your banking app.')}</p></div>
       <div className="savings-transfer-total"><span>{t('Available after planned savings')}</span>
-        <strong className={available < 0 ? 'cash-negative' : ''}>{money(available)}</strong></div>
+        <strong className={available < 0 ? 'cash-negative' : ''}><Money value={available} /></strong></div>
     </div>
-    {available < 0 && <p className="savings-transfer-note">{t('These transfers would leave this budget month short by {amount}.', { amount: money(-available) })}</p>}
+    {available < 0 && <p className="savings-transfer-note">{amountText('These transfers would leave this budget month short by {amount}.', { amount: <Money value={-available} /> })}</p>}
     {rows.map(({ jar, planned, deposited, remaining }) => <div className="savings-transfer-row" key={jar.id}>
       <div><strong>{jar.name}</strong><small>{accountLabel(jar)}</small></div>
-      <div className="savings-transfer-amount"><strong>{money(remaining || deposited)}</strong>
-        {!!remaining && !!deposited && <small>{t('{amount} transferred', { amount: money(deposited) })}</small>}</div>
+      <div className="savings-transfer-amount"><strong><Money value={remaining || deposited} /></strong>
+        {!!remaining && !!deposited && <small>{amountText('{amount} transferred', { amount: <Money value={deposited} /> })}</small>}</div>
       <div className="savings-actions">
         {!jar.archived && <button className="button secondary" disabled={disabled}
           onClick={() => open({ type: 'savings-plan', id: jar.id, month, amount: planned })}>{t('Plan amount')}</button>}

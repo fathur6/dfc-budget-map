@@ -1,5 +1,9 @@
 // English UI copy is the lookup key. Columns are Malay, Indonesian, and Thai.
 const messages = {
+  "Hide amounts": ["Sorok amaun", "Sembunyikan nominal", "ซ่อนยอดเงิน"],
+  "Show amounts": ["Papar amaun", "Tampilkan nominal", "แสดงยอดเงิน"],
+  "Switch to light mode": ["Tukar ke mod cerah", "Beralih ke mode terang", "สลับเป็นโหมดสว่าง"],
+  "Switch to dark mode": ["Tukar ke mod gelap", "Beralih ke mode gelap", "สลับเป็นโหมดมืด"],
   "View spending trend for {item}": ["Lihat trend perbelanjaan {item}","Lihat tren pengeluaran {item}","ดูแนวโน้มค่าใช้จ่ายของ {item}"],
   "Six-month spending trend": ["Trend perbelanjaan enam bulan","Tren pengeluaran enam bulan","แนวโน้มค่าใช้จ่ายหกเดือน"],
   "Change compared with the previous month.": ["Perubahan berbanding bulan sebelumnya.","Perubahan dibandingkan dengan bulan sebelumnya.","การเปลี่ยนแปลงเทียบกับเดือนก่อน"],

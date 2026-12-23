@@ -1,14 +1,15 @@
-import { StrictMode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { AmountMask, Money, amountText, amountLabel } from './AmountVisibility.jsx'
+import { Fragment, StrictMode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Activity, ArrowDownLeft, ArrowRight, CalendarDays, CarFront, Check, ChevronLeft,
-  ChevronRight, CircleHelp, CreditCard, Database, Download, ExternalLink, FileUp, FlaskConical, GripVertical, Grid2X2, HeartHandshake, House, KeyRound, Layers3, Lightbulb, LogIn,
-  CookingPot, ListChecks, LogOut, Menu, Pencil, Plus, Settings2, ShieldCheck, Wallet, Zap,
+  ChevronRight, CircleHelp, CreditCard, Database, Download, ExternalLink, Eye, EyeOff, FileUp, FlaskConical, GripVertical, Grid2X2, HeartHandshake, House, KeyRound, Layers3, Lightbulb, LogIn,
+  CookingPot, ListChecks, LogOut, Menu, Moon, Pencil, Plus, Settings2, ShieldCheck, Sun, Wallet, Zap,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
 import {
-  active, addMonths, categoryMonth, dateLabel, emptyBudget, formatMoneyNumber, installment, installmentParts, money, moneyPrefix, monthLabel, monthSummary,
+  active, addMonths, categoryMonth, dateLabel, emptyBudget, formatMoneyNumber, installment, installmentParts, moneyPrefix, monthLabel, monthSummary,
   paymentKey, projectClosingCash, remainingInstallment, salaryChecklistMonth, todayInZone, validMonth,
 } from './budget.js'
 import { Editor, Modal, MonthField, SetPassword, SignIn, statuses } from './editors.jsx'
@@ -37,6 +38,21 @@ const nav = [
   ['spending', 'Monthly spending', Wallet], ['savings-jars', 'Pots', CookingPot],
   ['simulator', 'Simulator', FlaskConical],
 ]
+function DisplayControls({ preferences, change }) {
+  const hidden = Boolean(preferences.hideAmounts)
+  const dark = preferences.theme === 'dark'
+  const VisibilityIcon = hidden ? EyeOff : Eye
+  const ThemeIcon = dark ? Moon : Sun
+  const visibilityLabel = t(hidden ? 'Show amounts' : 'Hide amounts')
+  const themeLabel = t(dark ? 'Switch to light mode' : 'Switch to dark mode')
+  return <>
+    <button type="button" className="button secondary display-toggle" aria-label={visibilityLabel} title={visibilityLabel}
+      onClick={() => change({ ...preferences, hideAmounts: !hidden })}><VisibilityIcon size={17} aria-hidden="true" /></button>
+    <button type="button" className="button secondary display-toggle" aria-label={themeLabel} title={themeLabel}
+      onClick={() => change({ ...preferences, theme: dark ? 'light' : 'dark' })}><ThemeIcon size={17} aria-hidden="true" /></button>
+  </>
+}
+
 const transferPage = ['monthly-transfer', 'Monthly Transfer', ListChecks]
 const savingsEditors = ['savings-jar', 'savings-plan', 'savings-entry']
 const mobileNav = [
@@ -73,7 +89,7 @@ const icons = { Housing: House, Transport: CarFront, Utilities: Zap, Financing: 
 const rangeOffsets = [-1, 0, 1, 2, 3, 4]
 function Amount({ value }) {
   if (value == null) return <span className="amount">—</span>
-  return <span className="amount"><span className="currency-prefix">{value < 0 ? '−' : ''}{moneyPrefix()}</span> {formatMoneyNumber(value)}</span>
+  return <span className="amount"><AmountMask><span className="currency-prefix">{value < 0 ? '−' : ''}{moneyPrefix()}</span> {formatMoneyNumber(value)}</AmountMask></span>
 }
 
 function Metric({ icon: Icon, label, value, tone = '', note, onEdit, children }) {
@@ -87,7 +103,7 @@ function Metric({ icon: Icon, label, value, tone = '', note, onEdit, children })
   </article>
 }
 
-function MonthGrid({ rowHeading, label, months, month, current, chooseMonth, totalLabel, totals, renderTotal = money, closingCash, singleMonth, children }) {
+function MonthGrid({ rowHeading, label, months, month, current, chooseMonth, totalLabel, totals, renderTotal = value => <Money value={value} />, closingCash, singleMonth, children }) {
   const scrollRef = useRef(null)
   useEffect(() => {
     const container = scrollRef.current
@@ -114,7 +130,7 @@ function MonthGrid({ rowHeading, label, months, month, current, chooseMonth, tot
           <td key={months[index]} className={months[index] === month ? 'selected-col' : ''}>{renderTotal(total)}</td>)}</tr>
         {closingCash && <tr className="closing-cash-row"><th scope="row">{t("Projected closing cash")}</th>{closingCash.map((amount, index) =>
           <td key={months[index]} className={(months[index] === month ? 'selected-col ' : '') + (amount < 0 ? 'cash-negative' : '')}>
-            {money(amount)}</td>)}</tr>}
+            <Money value={amount} /></td>)}</tr>}
       </tfoot>
     </table>
   </div>
@@ -131,7 +147,7 @@ function BalanceCell({ balance }) {
   if (balance == null) return <span aria-label={t("Balance unavailable")}>—</span>
   const status = balance > 0 ? 'Surplus' : balance < 0 ? 'Deficit' : 'Break-even'
   return <span className={'monthly-balance ' + status.toLowerCase()}>
-    <span>{money(balance)}</span>
+    <span><Money value={balance} /></span>
     <small>{t(status)}</small>
   </span>
 }
@@ -140,22 +156,22 @@ function MonthlySummary({ data, months, month, current, today, summaries, choose
   const projection = data.openingCash && projectClosingCash(data, months, summaries, today)
   const rows = [
     { label: 'Income', value: (entry, value) => <button type="button" className="summary-detail-button"
-      aria-label={t("Edit income for ") + monthLabel(value, 'long') + ', ' + money(entry.income)}
+      aria-label={t("Edit income for ") + monthLabel(value, 'long') + ', ' + amountLabel(entry.income)}
       disabled={value < '2000-01' || value > '2100-12'} onClick={() => open({ type: 'income', month: value })}>
-      {money(entry.income)} <Pencil size={12} aria-hidden="true" />
+      <Money value={entry.income} /> <Pencil size={12} aria-hidden="true" />
     </button> },
     ...(summaries.some(entry => entry.loanProceeds > 0)
-      ? [{ label: 'Loan proceeds', value: entry => money(entry.loanProceeds || null) }] : []),
+      ? [{ label: 'Loan proceeds', value: entry => <Money value={entry.loanProceeds || null} /> }] : []),
     { label: 'Commitment', value: (entry, value) => entry.movedIn.length || entry.movedOut.length
       ? <button type="button" className="summary-detail-button"
-        aria-label={t("Commitment breakdown for ") + monthLabel(value, 'long') + ', ' + money(entry.committed)}
+        aria-label={t("Commitment breakdown for ") + monthLabel(value, 'long') + ', ' + amountLabel(entry.committed)}
         onClick={() => open({ type: 'commitment-breakdown', month: value })}>
-        {money(entry.committed)}<small>{t("View transfers")}</small>
+        <Money value={entry.committed} /><small>{t("View transfers")}</small>
       </button>
-      : money(entry.committed) },
-    { label: 'Spending', value: entry => money(entry.hasSpending ? entry.spent : null) },
+      : <Money value={entry.committed} /> },
+    { label: 'Spending', value: entry => <Money value={entry.hasSpending ? entry.spent : null} /> },
     ...(summaries.some(entry => entry.loanProceeds > 0)
-      ? [{ label: 'Before loan proceeds', value: entry => money(entry.beforeLoans) }] : []),
+      ? [{ label: 'Before loan proceeds', value: entry => <Money value={entry.beforeLoans} /> }] : []),
   ]
   return <section className="panel map-panel monthly-summary" aria-labelledby="monthly-summary-title">
     <div className="panel-heading">
@@ -184,13 +200,13 @@ function CommitmentBreakdown({ month, summary, close }) {
   return <Modal title={t("Commitments for ") + monthLabel(month, 'long')} close={close}>
     <div className="editor">
       <dl className="transfer-breakdown">
-        <div><dt>{t("Originally due")}</dt><dd>{money(summary.scheduledCommitment)}</dd></div>
-        {summary.recordedTotal > 0 && <div><dt>{t("Recorded spending")}</dt><dd>{money(summary.recordedTotal)}</dd></div>}
+        <div><dt>{t("Originally due")}</dt><dd><Money value={summary.scheduledCommitment} /></dd></div>
+        {summary.recordedTotal > 0 && <div><dt>{t("Recorded spending")}</dt><dd><Money value={summary.recordedTotal} /></dd></div>}
         {summary.movedIn.map(entry => <div key={'in:' + paymentKey(entry.id, entry.dueMonth) + ':' + (entry.allocationIndex ?? 'balance')}>
           <dt>{entry.name}<small>{entry.status === 'paid'
             ? entry.paidDate ? t("Paid on ") + dateLabel(entry.paidDate) : t("Paid") : entry.autoCarried ? t("Carried forward") : t("Planned")} {t("· Due")} {monthLabel(entry.dueMonth)}
             {entry.partial?.paid > 0 && t(" · Carried from a partial payment")}</small></dt>
-          <dd className="transfer-in">+{money(entry.amount)}</dd>
+          <dd className="transfer-in"><Money value={entry.amount} prefix="+" /></dd>
         </div>)}
         {summary.movedOut.map(entry => <div key={'out:' + paymentKey(entry.id, entry.dueMonth) + ':' + (entry.allocationIndex ?? 'balance')}>
           <dt>{entry.name}<small>{entry.status === 'paid'
@@ -198,9 +214,9 @@ function CommitmentBreakdown({ month, summary, close }) {
             : (entry.autoCarried ? t("Carried to ") : t("Planned for ")) + monthLabel(entry.paymentMonth)}
             {entry.paidMonth && entry.paidMonth !== entry.paymentMonth && ' · ' + monthLabel(entry.paymentMonth) + t(" budget")}
             {entry.partial?.paid > 0 && t(" · Carried from a partial payment")}</small></dt>
-          <dd className="transfer-out">{money(-entry.amount)}</dd>
+          <dd className="transfer-out"><Money value={-entry.amount} /></dd>
         </div>)}
-        <div><dt>{t("Total for this month")}</dt><dd>{money(summary.committed)}</dd></div>
+        <div><dt>{t("Total for this month")}</dt><dd><Money value={summary.committed} /></dd></div>
       </dl>
       <footer className="modal-actions"><div className="spacer" /><button className="button secondary" onClick={close}>{t("Done")}</button></footer>
     </div>
@@ -349,22 +365,22 @@ function CommitmentMap({ data, months, month, current, today, summaries, chooseM
               : entry?.partial ? (cellRemaining === 0 ? 'paid' : 'scheduled') : entry?.status
             const StatusIcon = statuses[tone]?.icon
             const showRemaining = tone === 'scheduled' || tone === 'missed'
-            const headline = money(showRemaining ? cellRemaining : total)
-            const carryNote = carriedTotal ? t('{amount} carried in', { amount: money(carriedTotal) }) : ''
+            const headline = showRemaining ? cellRemaining : total
+            const carryNote = carriedTotal ? amountText('{amount} carried in', { amount: <Money value={carriedTotal} /> }) : ''
             const hasBreakdown = carriedTotal > 0 || Boolean(entry?.partial)
             const paidAmount = total - cellRemaining - recordedAmount
             const movement = carriedTotal > 0 || entry?.partial?.allocations
               ? [
-                  paidAmount > 0 && money(paidAmount) + ' ' + t("paid"),
-                  recordedAmount > 0 && t("{amount} recorded", { amount: money(recordedAmount) }),
-                ].filter(Boolean).join(' · ')
+                  paidAmount > 0 && <><Money value={paidAmount} /> {t("paid")}</>,
+                  recordedAmount > 0 && amountText("{amount} recorded", { amount: <Money value={recordedAmount} /> }),
+                ].filter(Boolean)
               : entry?.partial
               ? [
-                  entry.partial.paid > 0 && money(entry.partial.paid) + ' ' + t("paid"),
-                  entry.partial.settled && money(entry.amount - entry.partial.paid)
-                    + (entry.partial.paidDate ? t(" paid on ") + dateLabel(entry.partial.paidDate)
-                      : t(" paid in ") + monthLabel(entry.partial.paidMonth ?? entry.partial.month)),
-                ].filter(Boolean).join(' · ')
+                  entry.partial.paid > 0 && <><Money value={entry.partial.paid} /> {t("paid")}</>,
+                  entry.partial.settled && <><Money value={entry.amount - entry.partial.paid} />
+                    {entry.partial.paidDate ? t(" paid on ") + dateLabel(entry.partial.paidDate)
+                      : t(" paid in ") + monthLabel(entry.partial.paidMonth ?? entry.partial.month)}</>,
+                ].filter(Boolean)
               : entry?.status === 'paid' && (entry.paidDate || entry.paymentMonth !== undefined)
                 ? (entry.budgetMonth === value ? t("On time · ") : '')
                   + (entry.paidDate ? t("Paid on ") + dateLabel(entry.paidDate) : t("Paid in ") + monthLabel(entry.paymentMonth))
@@ -373,16 +389,17 @@ function CommitmentMap({ data, months, month, current, today, summaries, chooseM
                 : entry?.status === 'recorded' ? t("From Monthly Spending")
                 : movedBalance ? (movedBalance.autoCarried ? t("Carried to ") : t("Planned for ")) + monthLabel(assigned) : ''
             const carryOutNote = hasBreakdown && movedBalance
-              ? money(movedBalance.amount) + ' ' + t("carried to") + ' ' + monthLabel(assigned) : ''
-            const totalNote = hasBreakdown ? t("Total") + ' ' + money(total) : ''
+              ? <><Money value={movedBalance.amount} /> {t("carried to")} {monthLabel(assigned)}</> : ''
+            const totalNote = hasBreakdown ? <>{t("Total")} <Money value={total} /></> : ''
             return <td key={value} className={value === month ? 'selected-col' : ''}>
-              {entry || carriedTotal ? <button className={'tile ' + tone + (hasBreakdown || movement ? ' moved-payment' : '')}
+              {entry || carriedTotal ? <button className={'tile ' + tone + (hasBreakdown || movement.length ? ' moved-payment' : '')}
                 aria-label={[item.name, monthLabel(value, 'long'), t(statuses[tone].label),
-                  showRemaining ? headline + t(" remaining") : headline, carryNote, movement, carryOutNote, totalNote].filter(Boolean).join(', ')}
+                  amountLabel(headline) + (showRemaining ? t(" remaining") : '')].filter(Boolean).join(', ')}
                 onClick={() => open({ type: 'payment', item, month: entry ? value : carried[0].dueMonth, allocationMonth: carriedTotal ? value : assigned })}>
-                <span className="payment-amount"><StatusIcon size={14} strokeWidth={2.3} aria-hidden="true" />{headline}</span>
+                <span className="payment-amount"><StatusIcon size={14} strokeWidth={2.3} aria-hidden="true" /><Money value={headline} /></span>
                 {carryNote && <small>{carryNote}</small>}
-                {movement && <small>{movement}</small>}
+                {movement.length > 0 && <small>{Array.isArray(movement)
+                  ? movement.map((note, index) => <Fragment key={index}>{index > 0 && ' · '}{note}</Fragment>) : movement}</small>}
                 {carryOutNote && <small>{carryOutNote}</small>}
                 {totalNote && <small className="payment-total">{totalNote}</small>}
               </button> : value >= '2000-01' && value <= '2100-12'
@@ -452,7 +469,7 @@ function Spending({ data, months, month, current, summaries, chooseMonth, open, 
           return <td key={value} className={value === month ? 'selected-col' : ''}>
             {editable
               ? <button type="button" className={(recorded ? tileClass : 'inactive-tile') + (canDrop ? ' spending-drop-target' : '')}
-                aria-label={recorded ? t("Edit spending for ") + label + ', ' + money(entry.spent) + (entry.transferred ? t(", transferred") : '')
+                aria-label={recorded ? t("Edit spending for ") + label + ', ' + amountLabel(entry.spent) + (entry.transferred ? t(", transferred") : '')
                   : t("Add spending for ") + label}
                 draggable={recorded && entry.base != null}
                 onDragStart={recorded ? event => {
@@ -471,7 +488,7 @@ function Spending({ data, months, month, current, summaries, chooseMonth, open, 
                   setDragged(null)
                 } : undefined}
                 onClick={() => open({ type: 'spending', item, month: value })}>
-                {recorded && entry.transferred && <Check size={14} aria-hidden="true" />}{money(entry.spent)}
+                {recorded && entry.transferred && <Check size={14} aria-hidden="true" />}<Money value={entry.spent} />
               </button>
               : !entry && value >= '2000-01' && value <= '2100-12'
                 ? <button type="button" className="inactive-tile"
@@ -605,6 +622,7 @@ function App() {
   const showTransfer = () => transferPageActive
     ? window.scrollTo(0, 0)
     : navigate(transferPage[0] + '/' + salaryChecklistMonth(data, month, today))
+  const displayControls = <DisplayControls preferences={preferences} change={changePreferences} />
   const closeEditor = () => setEditor(null)
   const openSimulator = () => { closeEditor(); navigate('simulator') }
   const openSavings = () => { closeEditor(); navigate('savings-jars') }
@@ -671,8 +689,8 @@ function App() {
         {(incompleteConfig || authError) && <div className="form-error" role="alert">{authError ? t(authError) : t("Cloud setup is incomplete. Set both Supabase environment variables to enable sign-in.")}</div>}
         {error && <div className="panel loading" role="alert">{t(error)} <button className="button secondary" onClick={refresh}>{t("Retry")}</button></div>}
         {!data && !error && <div className="panel loading" role="status">{t("Loading budget…")}</div>}
-        {data && simulatorPage && <Simulator key={month} data={data} month={month} today={today} compact={compact} />}
-        {data && savingsPage && <SavingsJars data={data} month={month} today={today} open={setEditor} />}
+        {data && simulatorPage && <Simulator key={month} data={data} month={month} today={today} compact={compact} displayControls={displayControls} />}
+        {data && savingsPage && <SavingsJars data={data} month={month} today={today} open={setEditor} displayControls={displayControls} />}
         {data && !simulatorPage && !savingsPage && <>
           <section className="page-heading" aria-labelledby="page-title">
             <div>
@@ -681,7 +699,10 @@ function App() {
               {!compact && <p className="page-description">{overviewPage ? t("See what’s committed, what’s paid, and what’s left.") : monthLabel(month, 'long')}</p>}
             </div>
             <div className="month-controls">
-              <button className="button secondary this-month" onClick={() => chooseMonth(current)} disabled={month === current}>{t("This month")}</button>
+              <div className="month-display-controls">
+                <button className="button secondary this-month" onClick={() => chooseMonth(current)} disabled={month === current}>{t("This month")}</button>
+                {displayControls}
+              </div>
               {!compact && (transferPageActive
                 ? <button className="button secondary" onClick={() => navigate('overview')}>{t("Back to Overview")}</button>
                 : <button className="button secondary" onClick={showTransfer}><ListChecks size={16} /> {t("Monthly Transfer")}</button>)}
@@ -702,11 +723,11 @@ function App() {
           <div className="metrics">
             <Metric icon={ArrowDownLeft} label={t("Cash inflow")} value={summary.cashInflow} onEdit={() => setEditor({ type: 'income' })}
               note={summary.income == null ? t("Set base income to calculate your balance")
-                : summary.loanProceeds ? <>{money(summary.loanProceeds)} {t("in loan proceeds")}</>
-                : summary.otherIncome ? <>{money(summary.otherIncome)} {t("in additional income")}</>
+                : summary.loanProceeds ? <><Money value={summary.loanProceeds} /> {t("in loan proceeds")}</>
+                : summary.otherIncome ? <><Money value={summary.otherIncome} /> {t("in additional income")}</>
                 : t(data.incomeByMonth[month] == null ? "Default monthly income" : "Using this month’s override")} />
             <Metric icon={CreditCard} label={t("Commitments")} value={summary.committed} tone="amber"
-              note={<><strong>{money(summary.outstanding)}</strong> {t("unpaid among payments allocated here")}</>} />
+              note={<><strong><Money value={summary.outstanding} /></strong> {t("unpaid among payments allocated here")}</>} />
             <Metric icon={Wallet} label={t("Recorded spending")} value={summary.hasSpending ? summary.spent : null} tone="blue"
               note={t(summary.spendingConfirmed ? "Confirmed for this month" : "Spending review pending")} />
           </div>

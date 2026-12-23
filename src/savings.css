@@ -12,7 +12,7 @@
 .savings-card-heading p { margin-top: 3px; }
 .savings-goal { display: grid; gap: 3px; }
 .savings-goal strong { font: 650 clamp(18px, 3vw, 24px) var(--mono); color: var(--green); }
-.savings-goal span { color: var(--muted); font-size: 12px; }
+.savings-goal span:not(.amount-mask) { color: var(--muted); font-size: 12px; }
 .savings-progress { height: 8px; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .savings-progress span { display: block; height: 100%; background: var(--green); border-radius: inherit; }
 .savings-meta, .savings-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

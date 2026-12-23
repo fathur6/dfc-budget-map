@@ -1,7 +1,8 @@
+import { Money, amountText } from './AmountVisibility.jsx'
 import { t } from './preferences.js'
 import { useState } from 'react'
 import { ArrowRight, FlaskConical } from 'lucide-react'
-import { money, moneyPrefix, monthLabel, parseMoney, projectCommitment, simulate, validMonth } from './budget.js'
+import { moneyPrefix, monthLabel, parseMoney, projectCommitment, simulate, validMonth } from './budget.js'
 import { MonthField } from './editors.jsx'
 import { CashFlowChart } from './CashFlowChart.jsx'
 import { projectSavingsSupport } from './savings.js'
@@ -11,14 +12,14 @@ function ScenarioResult({ result, scenario, provisional }) {
   const tightest = after && monthLabel(after.month, 'long')
   let headline
   if (result.missing) headline = t('Set income for {month} to complete this scenario.', { month: monthLabel(result.missing, 'long') })
-  else if (before.remaining < 0) headline = t('{month} already has a shortfall. The new instalment widens it by {amount}.', { month: tightest, amount: money(scenario.amount) })
+  else if (before.remaining < 0) headline = amountText('{month} already has a shortfall. The new instalment widens it by {amount}.', { month: tightest, amount: <Money value={scenario.amount} /> })
   else if (result.status === 'deficit') headline = t('The new instalment creates a shortfall in {month}, the tightest month.', { month: tightest })
   else if (result.status === 'tight') headline = t('The new instalment leaves {month} below your buffer.', { month: tightest })
   else headline = t('On the entered figures, the scenario meets your monthly buffer.')
 
   const comparison = [
     ['First month below buffer', column => column.firstBelow ? monthLabel(column.firstBelow) : t('None')],
-    ['Tightest month', column => `${monthLabel(column.month)} · ${money(column.remaining)}`],
+    ['Tightest month', column => <>{monthLabel(column.month)} · <Money value={column.remaining} /></>],
     ['Months below buffer', column => t('{count} of {total}', { count: column.belowCount, total: scenario.duration })],
   ]
 
@@ -26,8 +27,8 @@ function ScenarioResult({ result, scenario, provisional }) {
   return <div className={'scenario ' + tone} aria-live="polite">
     <strong>{headline}</strong>
     {after && <>
-      <p>{headroom < 0 ? t('{amount} below your buffer in {month}.', { amount: money(-headroom), month: tightest })
-        : headroom > 0 ? t('{amount} above your buffer in {month}.', { amount: money(headroom), month: tightest }) : t("Meets your buffer exactly in ") + tightest + '.'}</p>
+      <p>{headroom < 0 ? amountText('{amount} below your buffer in {month}.', { amount: <Money value={-headroom} />, month: tightest })
+        : headroom > 0 ? amountText('{amount} above your buffer in {month}.', { amount: <Money value={headroom} />, month: tightest }) : t("Meets your buffer exactly in ") + tightest + '.'}</p>
       {result.unconfirmedCount > 0 && <p><strong>{t("Forecast incomplete.")}</strong> {t("Spending is unconfirmed in")} {result.unconfirmedCount} {t("of")} {scenario.duration} {t("months.")}</p>}
       <div className="scenario-comparison-scroll">
         <table className="scenario-comparison">
@@ -39,22 +40,22 @@ function ScenarioResult({ result, scenario, provisional }) {
       </div>
     </>}
     {provisional && <p>{t("Some commitment schedules are provisional.")}</p>}
-    {result.arrears > 0 && <p>{t("Both scenarios include")} {money(result.arrears)} {t("in earlier missed payments in the first month.")}</p>}
+    {result.arrears > 0 && <p>{t("Both scenarios include")} <Money value={result.arrears} /> {t("in earlier missed payments in the first month.")}</p>}
   </div>
 }
 
 function ScenarioMonths({ entries, buffer }) {
-  const balanceCell = value => <td className={value != null && value < buffer ? 'cash-negative' : undefined}>{money(value)}</td>
+  const balanceCell = value => <td className={value != null && value < buffer ? 'cash-negative' : undefined}><Money value={value} /></td>
   return <section className="panel map-panel" aria-labelledby="scenario-months-title">
     <div className="panel-heading"><div><h2 id="scenario-months-title">{t("Monthly comparison")}</h2>
-      <p>{t("Monthly buffer")} {money(buffer)}{t(". Values below the buffer are highlighted.")}</p></div></div>
+      <p>{t("Monthly buffer")} <Money value={buffer} />{t(". Values below the buffer are highlighted.")}</p></div></div>
     <div className="scenario-months-scroll" role="region" aria-label={t("Monthly instalment comparison")} tabIndex={0}>
       <table className="scenario-months">
         <thead><tr><th scope="col">{t("Month")}</th><th scope="col">{t("Before new instalment")}</th>
           <th scope="col">{t("New instalment")}</th><th scope="col">{t("After new instalment")}</th></tr></thead>
         <tbody>{entries.map(entry => <tr key={entry.month}>
           <th scope="row">{monthLabel(entry.month)}</th>
-          {balanceCell(entry.baseline)}<td>{money(entry.proposed)}</td>{balanceCell(entry.balance)}
+          {balanceCell(entry.baseline)}<td><Money value={entry.proposed} /></td>{balanceCell(entry.balance)}
         </tr>)}</tbody>
       </table>
     </div>
@@ -68,26 +69,26 @@ function SavingsSupport({ support }) {
   return <section className="panel map-panel" aria-labelledby="savings-support-title">
     <div className="panel-heading"><div><h2 id="savings-support-title">{t('Use savings to cover shortfalls')}</h2>
       <p>{t('Uses confirmed pot balances above their minimums to cover monthly shortfalls up to zero.')}</p></div></div>
-    <p className="savings-support-summary">{t('{amount} drawn from savings with the new instalment.', { amount: money(after.used) })}
-      {additional > 0 && <> {t('{amount} more than before the new instalment.', { amount: money(additional) })}</>}
-      {uncovered > 0 && <> <strong className="cash-negative">{t('{amount} in shortfalls remains.', { amount: money(uncovered) })}</strong></>}</p>
+    <p className="savings-support-summary">{amountText('{amount} drawn from savings with the new instalment.', { amount: <Money value={after.used} /> })}
+      {additional > 0 && <> {amountText('{amount} more than before the new instalment.', { amount: <Money value={additional} /> })}</>}
+      {uncovered > 0 && <> <strong className="cash-negative">{amountText('{amount} in shortfalls remains.', { amount: <Money value={uncovered} /> })}</strong></>}</p>
     <div className="scenario-months-scroll" role="region" aria-label={t('Monthly pot withdrawals')} tabIndex={0}>
       <table className="scenario-months savings-scenario-table"><thead><tr>
         <th scope="col">{t('Month')}</th><th scope="col">{t('Shortfall before pot draw')}</th>
         <th scope="col">{t('Draw from pots')}</th><th scope="col">{t('Shortfall remaining')}</th>
       </tr></thead><tbody>{after.impacts.map(impact => <tr key={impact.month}>
-        <th scope="row">{monthLabel(impact.month)}</th><td>{money(-impact.cash)}</td>
-        <td>{impact.draws.length ? impact.draws.map(draw => <div key={draw.id}>{draw.name} · {money(draw.amount)}</div>) : money(0)}</td>
-        <td className={impact.shortfall > 0 ? 'cash-negative' : ''}>{money(impact.shortfall)}</td>
+        <th scope="row">{monthLabel(impact.month)}</th><td><Money value={-impact.cash} /></td>
+        <td>{impact.draws.length ? impact.draws.map(draw => <div key={draw.id}>{draw.name} · <Money value={draw.amount} /></div>) : <Money value={0} />}</td>
+        <td className={impact.shortfall > 0 ? 'cash-negative' : ''}><Money value={impact.shortfall} /></td>
       </tr>)}</tbody></table>
     </div>
     <dl className="savings-support-balances">{after.jars.map(jar => <div key={jar.id}>
-      <dt>{jar.name}</dt><dd>{t('{used} used · {balance} left', { used: money(jar.used), balance: money(jar.balance) })}</dd>
+      <dt>{jar.name}</dt><dd>{amountText('{used} used · {balance} left', { used: <Money value={jar.used} />, balance: <Money value={jar.balance} /> })}</dd>
     </div>)}</dl>
   </section>
 }
 
-export function Simulator({ data, month, today, compact }) {
+export function Simulator({ data, month, today, compact, displayControls }) {
   const [scenario, setScenario] = useState(null)
   const [error, setError] = useState('')
   const projection = scenario && projectCommitment(data, scenario, today)
@@ -114,6 +115,7 @@ export function Simulator({ data, month, today, compact }) {
       <div className="panel-heading">
         <div><div className="section-title"><FlaskConical size={19} /><h1 id="sim-title">{t("Commitment simulator")}</h1></div>
           <p>{t("Compare your monthly result before and after a new instalment.")}</p></div>
+        <div className="month-display-controls">{displayControls}</div>
       </div>
       <form className="sim-form" onSubmit={submit} onInput={() => { setScenario(null); setError('') }}>
         <div className="form-grid">

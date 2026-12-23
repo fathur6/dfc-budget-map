@@ -1,7 +1,8 @@
+import { Money, amountText } from './AmountVisibility.jsx'
 import { t } from './preferences.js'
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
-import { addMonths, money, monthLabel, nextMonthChange } from './budget.js'
+import { addMonths, monthLabel, nextMonthChange } from './budget.js'
 import { Modal } from './editors.jsx'
 import { savingsFlow } from './savings.js'
 import { demoInsightFacts, monthlyInsightContext, monthlyInsightFacts, validInsightPlan } from './insights.js'
@@ -19,17 +20,17 @@ function factText(fact) {
   if (fact.type === 'spending_missing') return t('No spending is entered for {month}. Empty spending cells count as zero.', { month })
   if (fact.type === 'moved_to_later_month') {
     const destination = fact.destination ? monthLabel(fact.destination, 'long') : t('later months')
-    return t('{amount} originally due in {month} was allocated to {destination}.', { amount: money(fact.amount), month, destination })
+    return amountText('{amount} originally due in {month} was allocated to {destination}.', { amount: <Money value={fact.amount} />, month, destination })
   }
   if (fact.type === 'upcoming_shortfall') {
-    return <><strong>{month} {t("forecast ·")} {money(fact.amount)} {t("shortfall.")}</strong> {t("Based on the entered figures.")}</>
+    return <><strong>{month} {t("forecast ·")} <Money value={fact.amount} /> {t("shortfall.")}</strong> {t("Based on the entered figures.")}</>
   }
 }
 
 function FundingResult({ funding }) {
   const { beforeLoans, loanProceeds, balance } = funding
   const before = beforeLoans == null ? '—' : beforeLoans === 0 ? t('Break-even')
-    : t(beforeLoans < 0 ? '{amount} shortfall' : '{amount} surplus', { amount: money(Math.abs(beforeLoans)) })
+    : amountText(beforeLoans < 0 ? '{amount} shortfall' : '{amount} surplus', { amount: <Money value={Math.abs(beforeLoans)} /> })
   return <div className="funding-results">
     <div className={'funding-primary' + (beforeLoans < 0 ? ' deficit' : '')}>
       <span>{t("Before loan proceeds")}</span>
@@ -38,8 +39,8 @@ function FundingResult({ funding }) {
     </div>
     {loanProceeds > 0 && <div className="funding-secondary">
       <span>{t("After loan proceeds")}</span>
-      <strong>{balance > 0 ? '+' : ''}{money(balance)}</strong>
-      <small>{t("Includes")} {money(loanProceeds)} {t("in loan proceeds.")}</small>
+      <strong><Money value={balance} prefix={balance > 0 ? '+' : ''} /></strong>
+      <small>{t("Includes")} <Money value={loanProceeds} /> {t("in loan proceeds.")}</small>
     </div>}
   </div>
 }
@@ -50,10 +51,10 @@ function NextMonthChange({ month, current, next }) {
   if (!change) return null
   return <div className="next-month-change">
     <h3>{t("What changes in")} {monthLabel(month, 'long')}?</h3>
-    <p>{change.total > 0 ? t("The monthly result improves by ") + money(change.total)
-      : change.total < 0 ? t("The monthly result falls by ") + money(-change.total) : t("The monthly result stays the same")}.</p>
+    <p>{change.total > 0 ? <>{t("The monthly result improves by ")}<Money value={change.total} /></>
+      : change.total < 0 ? <>{t("The monthly result falls by ")}<Money value={-change.total} /></> : t("The monthly result stays the same")}.</p>
     {change.drivers.length > 0 && <ul>{change.drivers.map(driver => <li key={driver.label}>
-      {t(driver.label)} · {money(Math.abs(driver.change))} {driver.change < 0 ? t("lower") : t("higher")}
+      {t(driver.label)} · <Money value={Math.abs(driver.change)} /> {driver.change < 0 ? t("lower") : t("higher")}
     </li>)}</ul>}
     {(!current.spendingConfirmed || !next.spendingConfirmed) && <p className="forecast-incomplete">{t("Spending is unconfirmed for one or both months.")}</p>}
   </div>
@@ -75,13 +76,13 @@ function CoachingNotes({ narrative, context, nextMonth }) {
       <div><dt>{t("What to do first")}</dt><dd>{narrative.nextStep}</dd></div>
       <div><dt>{t("Saving and emergency readiness")}</dt><dd>{narrative.outlook}</dd></div>
     </dl>
-    {stressBalance != null && <p className="coaching-scenario">{t("If spending stays at this month’s level, {month} would have {result} before loan proceeds.", {
+    {stressBalance != null && <p className="coaching-scenario">{amountText("If spending stays at this month’s level, {month} would have {result} before loan proceeds.", {
       month: monthLabel(nextMonth, 'long'),
       result: stressBalance === 0 ? t("a break-even result")
-        : t(stressBalance < 0 ? 'a shortfall of {amount}' : 'a surplus of {amount}', { amount: money(Math.abs(stressBalance)) }),
+        : amountText(stressBalance < 0 ? 'a shortfall of {amount}' : 'a surplus of {amount}', { amount: <Money value={Math.abs(stressBalance)} /> }),
     })}</p>}
     {threeMonthHeadroom != null && <p className="coaching-scenario">
-      {t("If the entered figures hold, the next three months have {amount} of combined headroom before loan proceeds and savings transfers.", { amount: money(threeMonthHeadroom) })}
+      {amountText("If the entered figures hold, the next three months have {amount} of combined headroom before loan proceeds and savings transfers.", { amount: <Money value={threeMonthHeadroom} /> })}
     </p>}
   </section>
 }

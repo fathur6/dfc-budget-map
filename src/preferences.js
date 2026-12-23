@@ -23,6 +23,7 @@ export function readPreferences() {
       theme: saved?.theme === 'light' ? 'light' : defaults.theme,
       currency: currencies.includes(saved?.currency) ? saved.currency : defaults.currency,
       timeZone: timeZones.includes(saved?.timeZone) ? saved.timeZone : defaults.timeZone,
+      ...(saved?.hideAmounts === true && { hideAmounts: true }),
       ...(saved?.dailyTransactions === true && { dailyTransactions: true }),
       ...(Array.isArray(saved?.transactionShortcuts) && saved.transactionShortcuts.length === 4
         && saved.transactionShortcuts.every(id => typeof id === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(id))
@@ -41,6 +42,7 @@ export function applyPreferences(preferences) {
   active = preferences
   document.documentElement.lang = preferences.language
   document.documentElement.dataset.theme = preferences.theme
+  document.documentElement.dataset.hideAmounts = String(amountsHidden())
 }
 
 export function savePreferences(preferences) {
@@ -52,6 +54,7 @@ export function appLocale() {
   return languages.find(([code]) => code === active.language)[2]
 }
 
+export const amountsHidden = () => active.hideAmounts === true
 export const appCurrency = () => active.currency
 export const appTimeZone = () => active.timeZone
 export const timeZoneLabel = zone => zone === defaults.timeZone ? t('Malaysia time') : zone.replaceAll('_', ' ')

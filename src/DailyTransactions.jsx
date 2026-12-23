@@ -1,6 +1,7 @@
+import { Money, amountLabel, amountText } from './AmountVisibility.jsx'
 import { useState } from 'react'
 import { Car, Coffee, CookingPot, Fuel, HeartPulse, House, ReceiptText, ShoppingBag, ShoppingBasket, Utensils, Wallet } from 'lucide-react'
-import { categoryMonth, dateLabel, money, moneyPrefix, monthLabel, parseMoney, paymentKey, validMonth } from './budget.js'
+import { categoryMonth, dateLabel, moneyPrefix, monthLabel, parseMoney, paymentKey, validMonth } from './budget.js'
 import { defaultTransactionShortcuts, recordDailyTransaction, removeDailyTransaction, transactionHistory, transactionOptions } from './dailyTransactions.js'
 import { Modal } from './editors.jsx'
 import { savingsBalance } from './savings.js'
@@ -224,12 +225,12 @@ export function DailyTransactionEditor({ data, today, viewedMonth, preferences, 
         </fieldset>
         {usePot && <label className="field"><span>{t('Choose a pot')}</span>
           <select value={potId} onChange={event => setPotId(event.currentTarget.value)}>
-            {pots.map(item => <option key={item.id} value={item.id}>{item.name} · {money(savingsBalance(item, date))}</option>)}
+            {pots.map(item => <option key={item.id} value={item.id}>{item.name} · {amountLabel(savingsBalance(item, date))}</option>)}
           </select>
         </label>}
         {allocation > 0 && <label className="check-field">
           <input type="checkbox" checked={covered} onChange={event => setCovered(event.currentTarget.checked)} />
-          {t('Use existing allocation · {amount} available', { amount: money(allocation) })}
+          {amountText('Use existing allocation · {amount} available', { amount: <Money value={allocation} /> })}
         </label>}
         <details className="daily-details">
           <summary>{t('Budget month and note')}</summary>
@@ -242,22 +243,22 @@ export function DailyTransactionEditor({ data, today, viewedMonth, preferences, 
         </details>
         <div className="daily-impact" aria-live="polite">
           <div><span>{optionLabel(category)} {validMonth(month) && <>· {monthLabel(month)}</>}</span>
-            <strong>{money(total)} {validAmount && !coveredAmount && <>→ {money(total + amount)}</>}</strong></div>
-          {coveredAmount && !amountTooHigh && <div><span>{t('Allocation left')}</span><strong>{money(allocation - (amount ?? 0))}</strong></div>}
-          {usePot && pot && !potTooLow && <div><span>{t('{pot} left', { pot: pot.name })}</span><strong>{money(potBalance - (amount ?? 0))}</strong></div>}
+            <strong><Money value={total} /> {validAmount && !coveredAmount && <>→ <Money value={total + amount} /></>}</strong></div>
+          {coveredAmount && !amountTooHigh && <div><span>{t('Allocation left')}</span><strong><Money value={allocation - (amount ?? 0)} /></strong></div>}
+          {usePot && pot && !potTooLow && <div><span>{t('{pot} left', { pot: pot.name })}</span><strong><Money value={potBalance - (amount ?? 0)} /></strong></div>}
         </div>
         {(amountTooHigh || potTooLow || error) && <p className="form-error" role="alert">{t(error || (amountTooHigh
           ? 'The amount exceeds the remaining spending allocation.' : 'This transaction would make the pot balance negative.'))}</p>}
         <button type="submit" disabled={!validAmount || amountTooHigh || potTooLow || !validMonth(month)} className="button primary">
           {busy ? t('Saving…') : t('Save transaction')}</button>
-        {latest && <div className="daily-saved"><span role="status">{t('{amount} recorded.', { amount: money(last.amount) })}</span>
+        {latest && <div className="daily-saved"><span role="status">{amountText('{amount} recorded.', { amount: <Money value={last.amount} /> })}</span>
           <button type="button" className="button secondary" onClick={() => remove(latest)}>{t('Undo')}</button></div>}
         {history.length > 0 && <details className="daily-details">
           <summary>{t('Transactions for {month}', { month: monthLabel(month, 'long') })}</summary>
           <ul className="daily-history">{history.map(entry => <li key={entry.id}>
             <div><strong>{entry.item.name}</strong><small>{dateLabel(entry.date)} · {entry.potId
               ? data.savingsJars?.find(pot => pot.id === entry.potId)?.name : t('Cash')}{entry.note && ' · ' + entry.note}</small></div>
-            <strong>{money(entry.amount)}</strong>
+            <strong><Money value={entry.amount} /></strong>
             <button type="button" className="button secondary" onClick={() => confirmRemove === entry.id
               ? remove(entry) : setConfirmRemove(entry.id)}>{t(confirmRemove === entry.id ? 'Confirm remove' : 'Remove')}</button>
           </li>)}</ul>

@@ -1,3 +1,4 @@
+import { AmountMask, Money, amountLabel } from './AmountVisibility.jsx'
 import { BarChart3 } from 'lucide-react'
 import { money, monthLabel, spendingItemTrend } from './budget.js'
 import { appLocale, t } from './preferences.js'
@@ -26,17 +27,17 @@ export function SpendingItemTrend({ data, item, months }) {
       <div className="breakdown-plot item-trend-plot">
         {[4, 3, 2, 1, 0].map(tick => <div key={tick} className="breakdown-axis"
           style={{ top: (4 - tick) * 25 + '%' }} aria-hidden="true">
-          <span>{money(tick * step).replace(/\.00$/, '')}</span>
+          <span><AmountMask>{money(tick * step).replace(/\.00$/, '')}</AmountMask></span>
         </div>)}
         <div className="breakdown-columns">
           {entries.map(({ month, amount, direction, change }) => {
-            const amountLabel = amount == null ? t('No spending recorded') : money(amount)
+            const accessibleAmount = amount == null ? t('No spending recorded') : amountLabel(amount)
             const label = change == null ? (direction === 'up' ? t('From 0') : '')
               : (change !== 0 && Math.abs(change) < .001 ? smallPercent : percent).format(change)
             const barHeight = height(amount ?? 0)
             return <div key={month} className={'item-trend-month ' + direction} role="img"
-              aria-label={[monthLabel(month, 'long'), amountLabel, label].filter(Boolean).join(', ')}
-              title={[monthLabel(month, 'long'), amountLabel, label].filter(Boolean).join(' · ')}>
+              aria-label={[monthLabel(month, 'long'), accessibleAmount, label].filter(Boolean).join(', ')}
+              title={[monthLabel(month, 'long'), amount == null ? accessibleAmount : money(amount), label].filter(Boolean).join(' · ')}>
               {amount != null && <>
                 <span className="breakdown-stack chart-rounded-top item-trend-bar" aria-hidden="true" style={{ height: barHeight + '%' }} />
                 <span className="breakdown-point" aria-hidden="true" style={{ top: (100 - barHeight) + '%' }} />
@@ -44,7 +45,7 @@ export function SpendingItemTrend({ data, item, months }) {
               {label && <span className="item-trend-change" aria-hidden="true"
                 style={{ bottom: 'calc(' + barHeight + '% ' + (barHeight >= 24 ? '- 23px' : '+ 6px') + ')' }}>{label}</span>}
               <span className="breakdown-month-label item-trend-month-label" aria-hidden="true">{monthLabel(month)}
-                <strong>{money(amount)}</strong></span>
+                <strong><Money value={amount} /></strong></span>
             </div>
           })}
         </div>
