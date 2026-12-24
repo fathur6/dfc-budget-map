@@ -10,6 +10,40 @@ import './savings.css'
 const entryLabels = { opening: 'Opening balance', deposit: 'Deposit', withdrawal: 'Withdrawal' }
 const accountLabel = jar => [jar.bank, jar.account].filter(Boolean).join(' · ')
 
+function PotLedger({ jar, open }) {
+  const history = jar.entries.slice().reverse().sort((a, b) => b.date.localeCompare(a.date))
+  return <details className="savings-history" open>
+    <summary>{t('Transaction history')} <span className="savings-history-count">({history.length})</span></summary>
+    <table className="savings-ledger" aria-label={jar.name + ' · ' + t('Transaction history')}>
+      <thead><tr>
+        <th scope="col">{t('Date')}</th>
+        <th scope="col" className="ledger-amount">{t('Money in')}</th>
+        <th scope="col" className="ledger-amount">{t('Money out')}</th>
+        <th scope="col" aria-label={t('Actions')} />
+      </tr></thead>
+      <tbody>
+        {history.length === 0 ? <tr><td colSpan={4} className="ledger-empty">{t('No transactions yet.')}</td></tr>
+          : history.map(entry => {
+            const withdrawal = entry.type === 'withdrawal'
+            const date = dateLabel(entry.date)
+            const description = t(entry.dailyExpense ? 'Daily expense' : entryLabels[entry.type])
+            return <tr key={entry.id}>
+              <th scope="row">
+                <time dateTime={entry.date}>{date}</time>
+                <small>{description}{entry.month && ` · ${t('{month} budget', { month: monthLabel(entry.month) })}`}</small>
+              </th>
+              <td className="ledger-amount savings-positive">{withdrawal ? '—' : <Money value={entry.amount} />}</td>
+              <td className="ledger-amount ledger-out">{withdrawal ? <Money value={entry.amount} /> : '—'}</td>
+              <td>{!entry.dailyExpense && <button type="button" className="icon-button"
+                aria-label={t('Edit transaction') + ' · ' + description + ' · ' + date}
+                onClick={() => open({ type: 'savings-entry', id: jar.id, entryId: entry.id })}><Pencil size={14} aria-hidden="true" /></button>}</td>
+            </tr>
+          })}
+      </tbody>
+    </table>
+  </details>
+}
+
 export function SavingsJars({ data, month, today, open, displayControls }) {
   const jars = data.savingsJars ?? []
   const total = jars.reduce((sum, jar) => sum + savingsBalance(jar, today), 0)
@@ -30,7 +64,6 @@ export function SavingsJars({ data, month, today, open, displayControls }) {
           {jars.map(jar => {
             const balance = savingsBalance(jar, today)
             const percent = Math.min(100, balance / jar.goal * 100)
-            const history = jar.entries.slice().reverse().sort((a, b) => b.date.localeCompare(a.date))
             return <article className="panel savings-card" key={jar.id}>
               <div className="savings-card-heading">
                 <div className="row-icon"><CookingPot size={17} aria-hidden="true" /></div>
@@ -55,15 +88,7 @@ export function SavingsJars({ data, month, today, open, displayControls }) {
                 <button className="button secondary" disabled={balance <= 0}
                   onClick={() => open({ type: 'savings-entry', id: jar.id, kind: 'withdrawal', month: today.slice(0, 7) })}>{t('Record withdrawal')}</button>
               </div>}
-              <details className="savings-history"><summary>{t('Transaction history')} <small>{history.length}</small></summary>
-                {history.length === 0 ? <p>{t('No transactions yet.')}</p> : <ul>{history.map(entry => <li key={entry.id}>
-                  <div><strong>{t(entry.dailyExpense ? "Daily expense" : entryLabels[entry.type])}</strong><small>{dateLabel(entry.date)}
-                    {entry.month && ` · ${t('{month} budget', { month: monthLabel(entry.month) })}`}</small></div>
-                  <span className={entry.type === 'withdrawal' ? '' : 'savings-positive'}><Money value={entry.type === 'withdrawal' ? -entry.amount : entry.amount} /></span>
-                  {!entry.dailyExpense && <button type="button" className="icon-button" aria-label={t('Edit transaction') + ' · ' + dateLabel(entry.date)}
-                    onClick={() => open({ type: 'savings-entry', id: jar.id, entryId: entry.id })}><Pencil size={14} /></button>}
-                </li>)}</ul>}
-              </details>
+              <PotLedger jar={jar} open={open} />
             </article>
           })}
         </div>

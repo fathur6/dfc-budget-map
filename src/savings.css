@@ -19,11 +19,21 @@
 .savings-meta { justify-content: space-between; }
 .savings-history { border-top: 1px solid var(--line); padding-top: 10px; }
 .savings-history summary { font-size: 13px; font-weight: 600; cursor: pointer; }
-.savings-history p { color: var(--muted); font-size: 12px; margin-top: 10px; }
-.savings-history ul { list-style: none; margin: 9px 0 0; padding: 0; }
-.savings-history li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 12px; }
-.savings-history li span, .savings-transfer-amount strong, .savings-transfer-total strong { font-family: var(--mono); }
-.savings-history small, .savings-transfer-row small, .savings-transfer-total span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.savings-history-count { color: var(--muted); font-weight: 400; }
+.savings-ledger { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+.savings-ledger :is(th, td) { padding: 6px 3px; text-align: start; overflow-wrap: anywhere; }
+.savings-ledger thead { background: var(--raised); color: var(--muted); }
+.savings-ledger thead th:last-child { width: 44px; }
+.savings-ledger tbody th { font-weight: 550; }
+.savings-ledger tbody tr + tr { border-top: 1px solid var(--line); }
+.savings-ledger .ledger-amount { width: 27%; text-align: end; }
+.savings-ledger td.ledger-amount { font-family: var(--mono); }
+.savings-ledger td:last-child:not(.ledger-empty) { padding-inline: 0; text-align: end; }
+.savings-ledger .icon-button { width: 44px; height: 44px; }
+.savings-ledger .ledger-out { color: var(--red); }
+.savings-ledger .ledger-empty { color: var(--muted); padding-block: 12px; }
+.savings-ledger small, .savings-transfer-row small, .savings-transfer-total span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.savings-transfer-amount strong, .savings-transfer-total strong { font-family: var(--mono); }
 .savings-positive, .savings-transferred { color: var(--green); }
 .savings-transfers .panel-heading { flex-wrap: wrap; }
 .savings-transfer-total { display: grid; gap: 4px; justify-items: end; }

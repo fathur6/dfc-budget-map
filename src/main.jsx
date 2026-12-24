@@ -2,7 +2,7 @@ import { AmountMask, Money, amountText, amountLabel } from './AmountVisibility.j
 import { Fragment, StrictMode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  Activity, ArrowDownLeft, ArrowRight, CalendarDays, CarFront, Check, ChevronLeft,
+  Activity, ArrowDownLeft, ArrowRight, Banknote, CalendarDays, CarFront, Check, ChevronLeft,
   ChevronRight, CircleHelp, CreditCard, Database, Download, ExternalLink, Eye, EyeOff, FileUp, FlaskConical, GripVertical, Grid2X2, HeartHandshake, House, KeyRound, Layers3, Lightbulb, LogIn,
   CookingPot, ListChecks, LogOut, Menu, Moon, Pencil, Plus, Settings2, ShieldCheck, Sun, Wallet, Zap,
 } from 'lucide-react'
@@ -661,14 +661,14 @@ function App() {
           <span>DFC <strong>Budget Map</strong></span>
         </a>
         {data && preferences.dailyTransactions && <button className="icon-button daily-mobile-trigger"
-          type="button" aria-label={t("Add transaction")} onClick={() => setEditor({ type: 'daily-transaction' })}><Plus size={21} aria-hidden="true" /></button>}
+          type="button" aria-label={t("Add transaction")} onClick={() => setEditor({ type: 'daily-transaction' })}><Banknote size={21} aria-hidden="true" /></button>}
         <button type="button" className="icon-button" aria-label={t("More options")} aria-haspopup="dialog"
           onClick={() => setEditor({ type: 'mobile-menu' })}><Menu size={22} aria-hidden="true" /></button>
       </header> : <header className="topbar">
         <span className="breadcrumb"><PageIcon size={15} /> {t(pageLabel)}</span>
         <div className="workspace-actions">
           {data && preferences.dailyTransactions && <button type="button" className="button primary"
-            onClick={() => setEditor({ type: 'daily-transaction' })}><Plus size={16} aria-hidden="true" />{t("Add transaction")}</button>}
+            onClick={() => setEditor({ type: 'daily-transaction' })}><Banknote size={16} aria-hidden="true" />{t("Add transaction")}</button>}
           <span className={'mode ' + (user ? 'cloud' : '')}><Database size={13} /> {storageStatus}</span>
           {supabase && user !== undefined && (user
             ? <button className="button secondary" onClick={signOut}><LogOut size={15} /> {t("Sign out")}</button>

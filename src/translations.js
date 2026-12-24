@@ -1,5 +1,9 @@
 // English UI copy is the lookup key. Columns are Malay, Indonesian, and Thai.
 const messages = {
+  "Date": ["Tarikh", "Tanggal", "วันที่"],
+  "Money in": ["Wang masuk", "Uang masuk", "เงินเข้า"],
+  "Money out": ["Wang keluar", "Uang keluar", "เงินออก"],
+  "Actions": ["Tindakan", "Tindakan", "การดำเนินการ"],
   "Hide amounts": ["Sorok amaun", "Sembunyikan nominal", "ซ่อนยอดเงิน"],
   "Show amounts": ["Papar amaun", "Tampilkan nominal", "แสดงยอดเงิน"],
   "Switch to light mode": ["Tukar ke mod cerah", "Beralih ke mode terang", "สลับเป็นโหมดสว่าง"],
